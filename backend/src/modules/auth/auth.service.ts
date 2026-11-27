@@ -118,11 +118,7 @@ export class AuthService implements OnModuleInit {
       });
 
       const user = await this.usersService.findById(payload.sub);
-      if (
-        !user ||
-        user.status === UserStatus.SUSPENDED ||
-        user.status === UserStatus.DELETED
-      ) {
+      if (!user || user.status !== UserStatus.ACTIVE) {
         throw new UnauthorizedException('Invalid refresh session');
       }
 

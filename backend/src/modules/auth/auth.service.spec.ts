@@ -42,6 +42,7 @@ describe('AuthService & UsersService Security (Slice 3.4)', () => {
 
     mockUserModel = {
       findOne: jest.fn(),
+      findOneAndUpdate: jest.fn(),
       findByIdAndUpdate: jest.fn(),
     };
 
@@ -132,6 +133,31 @@ describe('AuthService & UsersService Security (Slice 3.4)', () => {
 
       await expect(
         authService.resetPassword({ token: 'bad-token', newPassword: 'NewPassword123' }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('UsersService.consumeResetPasswordToken atomically claims and clears token via findOneAndUpdate', async () => {
+      mockUserModel.findOneAndUpdate.mockReturnValue({
+        exec: jest.fn().mockResolvedValue({ _id: 'user-1' }),
+      });
+
+      await expect(
+        usersService.consumeResetPasswordToken('a'.repeat(64), 'StrongPass123'),
+      ).resolves.toBeUndefined();
+
+      expect(mockUserModel.findOneAndUpdate).toHaveBeenCalledTimes(1);
+      const [filter, update] = mockUserModel.findOneAndUpdate.mock.calls[0];
+      expect(filter.resetPasswordTokenHash).toBe('a'.repeat(64));
+      expect(update.$unset).toEqual({
+        resetPasswordTokenHash: 1,
+        resetPasswordExpiresAt: 1,
+      });
+
+      mockUserModel.findOneAndUpdate.mockReturnValue({
+        exec: jest.fn().mockResolvedValue(null),
+      });
+      await expect(
+        usersService.consumeResetPasswordToken('a'.repeat(64), 'StrongPass123'),
       ).rejects.toThrow(BadRequestException);
     });
   });

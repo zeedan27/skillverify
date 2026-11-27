@@ -90,13 +90,20 @@ export class UsersService {
       updateOps.$unset = unsetPayload;
     }
 
-    const updated = await this.userModel
-      .findByIdAndUpdate(userId, updateOps, { new: true })
-      .exec();
-    if (!updated) {
-      throw new NotFoundException(`User #${userId} not found`);
+    try {
+      const updated = await this.userModel
+        .findByIdAndUpdate(userId, updateOps, { new: true })
+        .exec();
+      if (!updated) {
+        throw new NotFoundException(`User #${userId} not found`);
+      }
+      return updated;
+    } catch (err: any) {
+      if (err?.code === 11000) {
+        throw new ConflictException('This public portfolio URL slug is already taken');
+      }
+      throw err;
     }
-    return updated;
   }
 
   async findAll(role?: Role): Promise<UserDocument[]> {
@@ -177,27 +184,27 @@ export class UsersService {
       throw new BadRequestException('New password must be at least 6 characters long');
     }
 
-    const user = await this.userModel
-      .findOne({
-        resetPasswordTokenHash: tokenHash,
-        resetPasswordExpiresAt: { $gt: new Date() },
-      })
-      .select('+resetPasswordTokenHash')
+    const salt = await bcrypt.genSalt(10);
+    const passwordHash = await bcrypt.hash(newPassword, salt);
+
+    const updatedUser = await this.userModel
+      .findOneAndUpdate(
+        {
+          resetPasswordTokenHash: tokenHash,
+          resetPasswordExpiresAt: { $gt: new Date() },
+        },
+        {
+          $set: { passwordHash },
+          $unset: { resetPasswordTokenHash: 1, resetPasswordExpiresAt: 1 },
+        },
+        { new: true },
+      )
       .exec();
 
-    if (!user) {
+    if (!updatedUser) {
       throw new BadRequestException(
         'Reset token has expired or is invalid. Please request a new one.',
       );
     }
-
-    const salt = await bcrypt.genSalt(10);
-    const passwordHash = await bcrypt.hash(newPassword, salt);
-    await this.userModel
-      .findByIdAndUpdate(user._id, {
-        $set: { passwordHash },
-        $unset: { resetPasswordTokenHash: 1, resetPasswordExpiresAt: 1 },
-      })
-      .exec();
   }
 }
