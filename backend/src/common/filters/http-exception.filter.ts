@@ -1,12 +1,28 @@
-import { ExceptionFilter, Catch, ArgumentsHost, HttpException, HttpStatus } from '@nestjs/common';
-import { Response } from 'express';
+import {
+  ExceptionFilter,
+  Catch,
+  ArgumentsHost,
+  HttpException,
+  HttpStatus,
+  Logger,
+} from '@nestjs/common';
+import { Request, Response } from 'express';
 import { ApiError } from '@skillverify/shared';
+
+function redactSensitiveText(input: string): string {
+  return input
+    .replace(/(Bearer\s+)[A-Za-z0-9._-]+/gi, '$1[REDACTED]')
+    .replace(/([A-Z0-9_]*(?:KEY|SECRET|TOKEN|PASSWORD)\s*=\s*)([^\s,;]+)/gi, '$1[REDACTED]');
+}
 
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
+  private readonly logger = new Logger(HttpExceptionFilter.name);
+
   catch(exception: unknown, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
+    const request = ctx.getRequest<Request>();
 
     const status =
       exception instanceof HttpException
@@ -16,6 +32,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const exceptionResponse: any =
       exception instanceof HttpException ? exception.getResponse() : null;
 
+    const isProd = process.env.NODE_ENV === 'production';
     let message = 'Internal server error';
     let errors: Record<string, string[]> | undefined;
 
@@ -27,8 +44,39 @@ export class HttpExceptionFilter implements ExceptionFilter {
         message = exceptionResponse.message[0];
         errors = { validation: exceptionResponse.message };
       }
-    } else if (exception instanceof Error) {
+    } else if (!isProd && exception instanceof Error) {
       message = exception.message;
+    }
+
+    const timestamp = new Date().toISOString();
+    const method = request?.method || 'UNKNOWN';
+    const rawUrl = request?.originalUrl || request?.url || 'unknown';
+    const path = rawUrl.split('?')[0];
+    const requestIdHeader =
+      request?.headers?.['x-request-id'] || request?.headers?.['x-tokens-request-id'];
+    const requestId = Array.isArray(requestIdHeader)
+      ? requestIdHeader[0]
+      : requestIdHeader;
+
+    const logMessage = redactSensitiveText(
+      exception instanceof Error ? exception.message : message,
+    );
+    const level = status >= 500 ? 'error' : 'warn';
+    const logPayload = JSON.stringify({
+      level,
+      statusCode: status,
+      method,
+      path,
+      requestId,
+      message: logMessage,
+      errorName: exception instanceof Error ? exception.name : 'UnknownError',
+      timestamp,
+    });
+
+    if (status >= 500) {
+      this.logger.error(logPayload);
+    } else if (status >= 400) {
+      this.logger.warn(logPayload);
     }
 
     const errorPayload: ApiError = {
@@ -36,7 +84,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
       statusCode: status,
       message,
       errors,
-      timestamp: new Date().toISOString(),
+      timestamp,
     };
 
     response.status(status).json(errorPayload);
