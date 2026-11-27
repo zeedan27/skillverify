@@ -1,4 +1,4 @@
-import { ForbiddenException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, ServiceUnavailableException, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { getModelToken } from '@nestjs/mongoose';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -6,6 +6,7 @@ import { CourseModuleType, Role } from '@skillverify/shared';
 import { Job } from '../jobs/schemas/job.schema';
 import { User } from '../users/schemas/user.schema';
 import { CourseGeneratorService } from './course-generator.service';
+import { GenerateQuizAiRequestDto } from './dto/ai.dto';
 import { SkillBriefService } from './skill-brief.service';
 import { TokensBdGatewayService } from './tokens-bd.service';
 
@@ -117,6 +118,47 @@ describe('CourseGeneratorService & SkillBriefService (Slice 3.6B)', () => {
       expect(brief.studySteps[0].focusTopics.length).toBeGreaterThan(0);
       expect(brief.studySteps[0].practiceTask.length).toBeGreaterThan(0);
       expect(brief.source).toBe('template');
+    });
+
+    it('validates MongoId on AI DTOs and rejects empty LLM course/brief outputs without misattributing source', async () => {
+      const pipe = new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      });
+      await expect(
+        pipe.transform(
+          { jobId: 'bad-id' },
+          { type: 'body', metatype: GenerateQuizAiRequestDto },
+        ),
+      ).rejects.toThrow(BadRequestException);
+
+      const originalFetch = global.fetch;
+      try {
+        // Mock Ollama returning empty modules -> explicit ollama-cloud must throw 503, not return source='gemma4-cloud'
+        global.fetch = jest.fn().mockResolvedValue({
+          ok: true,
+          status: 200,
+          json: async () => ({ response: JSON.stringify({ title: 'Empty', modules: [] }) }),
+        }) as any;
+
+        const owner = { sub: 'emp-1', email: 'owner@test.com', role: Role.EMPLOYER };
+        await expect(
+          courseService.generateCourseDraft(owner, {
+            jobId: 'job-1',
+            provider: 'ollama-cloud',
+          }),
+        ).rejects.toThrow(ServiceUnavailableException);
+
+        // In auto mode, empty LLM modules fall back to template (never attributed to gemma4-cloud)
+        const autoFallback = await courseService.generateCourseDraft(owner, {
+          jobId: 'job-1',
+          provider: 'auto',
+        });
+        expect(autoFallback.source).toBe('template');
+      } finally {
+        global.fetch = originalFetch;
+      }
     });
   });
 });

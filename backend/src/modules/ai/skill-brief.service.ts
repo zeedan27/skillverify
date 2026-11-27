@@ -1,9 +1,17 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import {
   AiEngineProvider,
   GenerateSkillBriefDto,
+  JobStatus,
+  Role,
   SkillGapBriefResponse,
   TokenPayload,
 } from '@skillverify/shared';
@@ -35,6 +43,10 @@ export class SkillBriefService {
       throw new NotFoundException(`Job circular #${dto.jobId} not found`);
     }
 
+    if (job.status === JobStatus.SUSPENDED && user.role !== Role.ADMIN) {
+      throw new ForbiddenException('This job circular is currently suspended.');
+    }
+
     const requiredSkills = (job.requiredSkills || []).map((s) => s.trim()).filter(Boolean);
     const applicantSkillSet = new Set(
       (applicant?.skills || []).map((s) => s.trim().toLowerCase()).filter(Boolean),
@@ -57,6 +69,8 @@ export class SkillBriefService {
         : 100;
 
     const provider: AiEngineProvider = dto.provider || 'auto';
+    this.tokensBdService.validateModelIfProvided(provider, dto.model);
+
     const ollama = this.tokensBdService.getOllamaConfig();
 
     if (provider === 'template') {
@@ -98,12 +112,19 @@ export class SkillBriefService {
           matchedSkills,
           missingSkills,
         );
-        return {
-          ...sanitized,
-          source: 'tokens-bd',
-          modelUsed: res.modelUsed,
-          requestId: res.requestId,
-        };
+        if (sanitized) {
+          return {
+            ...sanitized,
+            source: 'tokens-bd',
+            modelUsed: res.modelUsed,
+            requestId: res.requestId,
+          };
+        }
+        if (provider === 'tokens-bd') {
+          throw new ServiceUnavailableException(
+            'Tokens.bd returned an empty or invalid skill-gap study plan.',
+          );
+        }
       } catch (err: any) {
         if (provider === 'tokens-bd') throw err;
         this.logger.warn(`Tokens.bd skill-gap brief failed: ${err.message}`);
@@ -112,72 +133,96 @@ export class SkillBriefService {
 
     if (provider === 'ollama-cloud' || provider === 'auto') {
       try {
-        const parsed = await this.callOllama(
-          ollama.host,
-          ollama.cloudModel,
+        const { systemPrompt, userPrompt } = this.buildPrompts(
           job.title,
           job.description,
           applicant?.headline || '',
           matchedSkills,
           missingSkills,
           matchPercent,
-          30_000,
         );
-        if (parsed) {
+        const parsed = await this.tokensBdService.callOllamaJson<any>({
+          model: ollama.cloudModel,
+          systemPrompt,
+          userPrompt,
+          numPredict: 2048,
+          temperature: 0.3,
+          timeoutMs: 30_000,
+        });
+        const sanitized = this.sanitizeBrief(
+          parsed,
+          dto.jobId,
+          job.title,
+          matchPercent,
+          matchedSkills,
+          missingSkills,
+        );
+        if (sanitized) {
           return {
-            ...this.sanitizeBrief(
-              parsed,
-              dto.jobId,
-              job.title,
-              matchPercent,
-              matchedSkills,
-              missingSkills,
-            ),
+            ...sanitized,
             source: 'gemma4-cloud',
             modelUsed: ollama.cloudModel,
           };
         }
         if (provider === 'ollama-cloud') {
-          throw new Error('Ollama Cloud returned an empty skill-gap brief.');
+          throw new ServiceUnavailableException(
+            'Ollama Cloud returned an empty skill-gap brief.',
+          );
         }
       } catch (err: any) {
-        if (provider === 'ollama-cloud') throw err;
+        if (provider === 'ollama-cloud') {
+          throw err instanceof ServiceUnavailableException
+            ? err
+            : new ServiceUnavailableException(err?.message || 'Ollama Cloud unavailable');
+        }
         this.logger.warn(`Ollama Cloud skill-gap brief failed: ${err.message}`);
       }
     }
 
     if (provider === 'ollama-local' || provider === 'auto') {
       try {
-        const parsed = await this.callOllama(
-          ollama.host,
-          ollama.localModel,
+        const { systemPrompt, userPrompt } = this.buildPrompts(
           job.title,
           job.description,
           applicant?.headline || '',
           matchedSkills,
           missingSkills,
           matchPercent,
-          20_000,
         );
-        if (parsed) {
+        const parsed = await this.tokensBdService.callOllamaJson<any>({
+          model: ollama.localModel,
+          systemPrompt,
+          userPrompt,
+          numPredict: 2048,
+          temperature: 0.3,
+          timeoutMs: 20_000,
+        });
+        const sanitized = this.sanitizeBrief(
+          parsed,
+          dto.jobId,
+          job.title,
+          matchPercent,
+          matchedSkills,
+          missingSkills,
+        );
+        if (sanitized) {
           return {
-            ...this.sanitizeBrief(
-              parsed,
-              dto.jobId,
-              job.title,
-              matchPercent,
-              matchedSkills,
-              missingSkills,
-            ),
+            ...sanitized,
             source: 'llama3-local',
             modelUsed: ollama.localModel,
           };
         }
         if (provider === 'ollama-local') {
-          throw new Error('Ollama Local returned an empty skill-gap brief.');
+          throw new ServiceUnavailableException(
+            'Ollama Local returned an empty skill-gap brief.',
+          );
         }
       } catch (err: any) {
-        if (provider === 'ollama-local') throw err;
+        if (provider === 'ollama-local') {
+          throw err instanceof ServiceUnavailableException
+            ? err
+            : new ServiceUnavailableException(err?.message || 'Ollama Local unavailable');
+        }
         this.logger.warn(`Ollama Local skill-gap brief failed: ${err.message}`);
       }
     }
@@ -225,48 +270,6 @@ Return JSON strictly adhering to:
     return { systemPrompt, userPrompt };
   }
 
-  private async callOllama(
-    host: string,
-    model: string,
-    jobTitle: string,
-    description: string,
-    applicantHeadline: string,
-    matchedSkills: string[],
-    missingSkills: string[],
-    matchPercent: number,
-    timeoutMs: number,
-  ): Promise<any | null> {
-    const { systemPrompt, userPrompt } = this.buildPrompts(
-      jobTitle,
-      description,
-      applicantHeadline,
-      matchedSkills,
-      missingSkills,
-      matchPercent,
-    );
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      const response = await fetch(`${host}/api/generate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model,
-          prompt: `${systemPrompt}\n\n${userPrompt}`,
-          stream: false,
-          format: 'json',
-          options: { temperature: 0.3, num_predict: 2048 },
-        }),
-        signal: controller.signal,
-      });
-      if (!response.ok) throw new Error(`Ollama HTTP ${response.status}`);
-      const payload: any = await response.json();
-      return payload?.response ? JSON.parse(payload.response) : null;
-    } finally {
-      clearTimeout(timeout);
-    }
-  }
-
   private sanitizeBrief(
     raw: any,
     jobId: string,
@@ -274,23 +277,14 @@ Return JSON strictly adhering to:
     matchPercent: number,
     matchedSkills: string[],
     missingSkills: string[],
-  ): Omit<SkillGapBriefResponse, 'source'> {
-    const fallback = this.buildTemplateBrief(
-      jobId,
-      jobTitle,
-      matchPercent,
-      matchedSkills,
-      missingSkills,
-    );
+  ): Omit<SkillGapBriefResponse, 'source'> | null {
+    if (!raw || typeof raw !== 'object') {
+      return null;
+    }
 
-    const summary =
-      typeof raw?.summary === 'string' && raw.summary.trim()
-        ? raw.summary.trim()
-        : fallback.summary;
-
-    const rawSteps = Array.isArray(raw?.studySteps) ? raw.studySteps : [];
+    const rawSteps = Array.isArray(raw.studySteps) ? raw.studySteps : [];
     const studySteps = rawSteps
-      .filter((s: any) => s && typeof s.skill === 'string')
+      .filter((s: any) => s && typeof s.skill === 'string' && s.skill.trim().length > 0)
       .slice(0, 6)
       .map((s: any, idx: number) => ({
         skill: s.skill.trim(),
@@ -309,13 +303,30 @@ Return JSON strictly adhering to:
             : `Build a small focused exercise demonstrating ${s.skill.trim()}.`,
       }));
 
+    if (studySteps.length === 0) {
+      return null;
+    }
+
+    const fallback = this.buildTemplateBrief(
+      jobId,
+      jobTitle,
+      matchPercent,
+      matchedSkills,
+      missingSkills,
+    );
+
+    const summary =
+      typeof raw.summary === 'string' && raw.summary.trim()
+        ? raw.summary.trim()
+        : fallback.summary;
+
     return {
       jobId,
       matchPercent,
       matchedSkills,
       missingSkills,
       summary,
-      studySteps: studySteps.length > 0 ? studySteps : fallback.studySteps,
+      studySteps,
     };
   }
 

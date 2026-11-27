@@ -3,6 +3,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
@@ -48,6 +49,8 @@ export class CourseGeneratorService {
     const moduleCount = Math.min(Math.max(dto.moduleCount || 4, 3), 6);
     const includeCheckpoints = dto.includeCheckpoints !== false;
     const provider: AiEngineProvider = dto.provider || 'auto';
+    this.tokensBdService.validateModelIfProvided(provider, dto.model);
+
     const ollama = this.tokensBdService.getOllamaConfig();
     const fallbackWarnings: string[] = [];
 
@@ -88,22 +91,31 @@ export class CourseGeneratorService {
           job.requiredSkills || [],
         );
 
-        return {
-          title:
-            typeof res.data?.title === 'string' && res.data.title.trim()
-              ? res.data.title.trim()
-              : `${job.title} — Remediation Curriculum`,
-          description:
-            typeof res.data?.description === 'string' && res.data.description.trim()
-              ? res.data.description.trim()
-              : `Structured remedial grooming track for ${job.title}.`,
-          modules,
-          source: 'tokens-bd',
-          modelUsed: res.modelUsed,
-          requestId: res.requestId,
-          usage: res.usage,
-          warnings: [RULE_024_COURSE_WARNING],
-        };
+        if (modules) {
+          return {
+            title:
+              typeof res.data?.title === 'string' && res.data.title.trim()
+                ? res.data.title.trim()
+                : `${job.title} — Remediation Curriculum`,
+            description:
+              typeof res.data?.description === 'string' && res.data.description.trim()
+                ? res.data.description.trim()
+                : `Structured remedial grooming track for ${job.title}.`,
+            modules,
+            source: 'tokens-bd',
+            modelUsed: res.modelUsed,
+            requestId: res.requestId,
+            usage: res.usage,
+            warnings: [RULE_024_COURSE_WARNING],
+          };
+        }
+
+        if (provider === 'tokens-bd') {
+          throw new ServiceUnavailableException(
+            'Tokens.bd returned an empty or invalid course curriculum.',
+          );
+        }
+        fallbackWarnings.push('Tokens.bd returned invalid course modules; engaged fallback.');
       } catch (err: any) {
         if (provider === 'tokens-bd') throw err;
         this.logger.warn(`Tokens.bd course generation failed: ${err.message}`);
@@ -113,52 +125,92 @@ export class CourseGeneratorService {
 
     if (provider === 'ollama-cloud' || provider === 'auto') {
       try {
-        const parsed = await this.callOllama(
-          ollama.host,
-          ollama.cloudModel,
+        const { systemPrompt, userPrompt } = this.buildPrompts(
           job.title,
           job.description,
           job.requiredSkills || [],
           moduleCount,
           includeCheckpoints,
-          35_000,
         );
-        if (parsed) {
+        const parsed = await this.tokensBdService.callOllamaJson<any>({
+          model: ollama.cloudModel,
+          systemPrompt,
+          userPrompt,
+          numPredict: 4096,
+          temperature: 0.35,
+          timeoutMs: 35_000,
+        });
+        const modules = this.sanitizeModules(
+          parsed?.modules,
+          moduleCount,
+          includeCheckpoints,
+          job.title,
+          job.requiredSkills || [],
+        );
+        if (modules) {
           return {
-            title: parsed.title,
-            description: parsed.description,
-            modules: parsed.modules,
+            title:
+              typeof parsed?.title === 'string' && parsed.title.trim()
+                ? parsed.title.trim()
+                : `${job.title} — Remediation Curriculum`,
+            description:
+              typeof parsed?.description === 'string' && parsed.description.trim()
+                ? parsed.description.trim()
+                : `Targeted grooming modules for ${job.title}.`,
+            modules,
             source: 'gemma4-cloud',
             modelUsed: ollama.cloudModel,
             warnings: [...fallbackWarnings, RULE_024_COURSE_WARNING],
           };
         }
         if (provider === 'ollama-cloud') {
-          throw new Error('Ollama Cloud returned an empty course draft.');
+          throw new ServiceUnavailableException('Ollama Cloud returned an empty course draft.');
         }
       } catch (err: any) {
-        if (provider === 'ollama-cloud') throw err;
+        if (provider === 'ollama-cloud') {
+          throw err instanceof ServiceUnavailableException
+            ? err
+            : new ServiceUnavailableException(err?.message || 'Ollama Cloud unavailable');
+        }
         this.logger.warn(`Ollama Cloud course generation failed: ${err.message}`);
       }
     }
 
     if (provider === 'ollama-local' || provider === 'auto') {
       try {
-        const parsed = await this.callOllama(
-          ollama.host,
-          ollama.localModel,
+        const { systemPrompt, userPrompt } = this.buildPrompts(
           job.title,
           job.description,
           job.requiredSkills || [],
           moduleCount,
           includeCheckpoints,
-          25_000,
         );
-        if (parsed) {
+        const parsed = await this.tokensBdService.callOllamaJson<any>({
+          model: ollama.localModel,
+          systemPrompt,
+          userPrompt,
+          numPredict: 4096,
+          temperature: 0.35,
+          timeoutMs: 25_000,
+        });
+        const modules = this.sanitizeModules(
+          parsed?.modules,
+          moduleCount,
+          includeCheckpoints,
+          job.title,
+          job.requiredSkills || [],
+        );
+        if (modules) {
           return {
-            title: parsed.title,
-            description: parsed.description,
-            modules: parsed.modules,
+            title:
+              typeof parsed?.title === 'string' && parsed.title.trim()
+                ? parsed.title.trim()
+                : `${job.title} — Remediation Curriculum`,
+            description:
+              typeof parsed?.description === 'string' && parsed.description.trim()
+                ? parsed.description.trim()
+                : `Targeted grooming modules for ${job.title}.`,
+            modules,
             source: 'llama3-local',
             modelUsed: ollama.localModel,
             warnings: [
@@ -169,10 +221,14 @@ export class CourseGeneratorService {
           };
         }
         if (provider === 'ollama-local') {
-          throw new Error('Ollama Local returned an empty course draft.');
+          throw new ServiceUnavailableException('Ollama Local returned an empty course draft.');
         }
       } catch (err: any) {
-        if (provider === 'ollama-local') throw err;
+        if (provider === 'ollama-local') {
+          throw err instanceof ServiceUnavailableException
+            ? err
+            : new ServiceUnavailableException(err?.message || 'Ollama Local unavailable');
+        }
         this.logger.warn(`Ollama Local course generation failed: ${err.message}`);
       }
     }
@@ -238,89 +294,35 @@ Requirements:
     return { systemPrompt, userPrompt };
   }
 
-  private async callOllama(
-    host: string,
-    model: string,
-    jobTitle: string,
-    description: string,
-    skills: string[],
-    moduleCount: number,
-    includeCheckpoints: boolean,
-    timeoutMs: number,
-  ): Promise<{
-    title: string;
-    description: string;
-    modules: Omit<CourseModule, '_id'>[];
-  } | null> {
-    const { systemPrompt, userPrompt } = this.buildPrompts(
-      jobTitle,
-      description,
-      skills,
-      moduleCount,
-      includeCheckpoints,
-    );
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      const response = await fetch(`${host}/api/generate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model,
-          prompt: `${systemPrompt}\n\n${userPrompt}`,
-          stream: false,
-          format: 'json',
-          options: { temperature: 0.35, num_predict: 4096 },
-        }),
-        signal: controller.signal,
-      });
-      if (!response.ok) throw new Error(`Ollama HTTP ${response.status}`);
-      const payload: any = await response.json();
-      if (!payload?.response) return null;
-      const parsed = JSON.parse(payload.response);
-      return {
-        title:
-          typeof parsed?.title === 'string' && parsed.title.trim()
-            ? parsed.title.trim()
-            : `${jobTitle} — Remediation Curriculum`,
-        description:
-          typeof parsed?.description === 'string' && parsed.description.trim()
-            ? parsed.description.trim()
-            : `Targeted grooming modules for ${jobTitle}.`,
-        modules: this.sanitizeModules(
-          parsed?.modules,
-          moduleCount,
-          includeCheckpoints,
-          jobTitle,
-          skills,
-        ),
-      };
-    } finally {
-      clearTimeout(timeout);
-    }
-  }
-
   private sanitizeModules(
     rawModules: any,
     moduleCount: number,
     includeCheckpoints: boolean,
     jobTitle: string,
     skills: string[],
-  ): Omit<CourseModule, '_id'>[] {
+  ): Omit<CourseModule, '_id'>[] | null {
+    if (!Array.isArray(rawModules)) {
+      return null;
+    }
+
+    const validRaw = rawModules.filter(
+      (raw) => raw && typeof raw.title === 'string' && raw.title.trim().length > 0,
+    );
+    if (validRaw.length === 0) {
+      return null;
+    }
+
     const fallback = this.buildTemplateModules(
       jobTitle,
       skills,
       moduleCount,
       includeCheckpoints,
     );
-    if (!Array.isArray(rawModules) || rawModules.length === 0) {
-      return fallback;
-    }
 
     const sanitized: Omit<CourseModule, '_id'>[] = [];
     for (let i = 0; i < moduleCount; i++) {
-      const raw = rawModules[i];
-      if (!raw || typeof raw.title !== 'string') {
+      const raw = validRaw[i];
+      if (!raw) {
         sanitized.push({ ...fallback[i], order: i + 1 });
         continue;
       }
@@ -348,14 +350,21 @@ Requirements:
         const validQuestions = rawQuestions
           .filter(
             (q: any) =>
-              q && typeof q.text === 'string' && Array.isArray(q.options) && q.options.length >= 2,
+              q &&
+              typeof q.text === 'string' &&
+              q.text.trim().length > 0 &&
+              Array.isArray(q.options) &&
+              q.options.length >= 2,
           )
           .slice(0, 2)
           .map((q: any) => {
             const opts = q.options.slice(0, 4).map((o: any) => String(o).trim());
             while (opts.length < 4) opts.push(`Option ${opts.length + 1}`);
             const correctIndex =
-              typeof q.correctIndex === 'number' && q.correctIndex >= 0 && q.correctIndex < 4
+              typeof q.correctIndex === 'number' &&
+              Number.isInteger(q.correctIndex) &&
+              q.correctIndex >= 0 &&
+              q.correctIndex < 4
                 ? q.correctIndex
                 : 0;
             return {
