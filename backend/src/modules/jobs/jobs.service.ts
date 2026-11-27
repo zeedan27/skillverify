@@ -57,6 +57,10 @@ export class JobsService {
     return job.save();
   }
 
+  private escapeRegex(value: string): string {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
   async findAll(query?: {
     status?: JobStatus;
     search?: string;
@@ -74,15 +78,16 @@ export class JobsService {
     }
 
     if (query?.search) {
+      const escapedSearch = this.escapeRegex(query.search.trim());
       filter.$or = [
-        { title: { $regex: query.search, $options: 'i' } },
-        { companyName: { $regex: query.search, $options: 'i' } },
-        { requiredSkills: { $in: [new RegExp(query.search, 'i')] } },
+        { title: { $regex: escapedSearch, $options: 'i' } },
+        { companyName: { $regex: escapedSearch, $options: 'i' } },
+        { requiredSkills: { $in: [new RegExp(escapedSearch, 'i')] } },
       ];
     }
 
     if (query?.location) {
-      filter.location = { $regex: query.location, $options: 'i' };
+      filter.location = { $regex: this.escapeRegex(query.location.trim()), $options: 'i' };
     }
 
     if (query?.minSalary !== undefined) {
@@ -94,7 +99,9 @@ export class JobsService {
     }
 
     if (query?.skills && query.skills.length > 0) {
-      filter.requiredSkills = { $in: query.skills.map((s) => new RegExp(s.trim(), 'i')) };
+      filter.requiredSkills = {
+        $in: query.skills.map((s) => new RegExp(this.escapeRegex(s.trim()), 'i')),
+      };
     }
 
     return this.jobModel.find(filter).sort({ createdAt: -1 }).exec();

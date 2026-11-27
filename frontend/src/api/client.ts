@@ -25,7 +25,8 @@ api.interceptors.response.use(
       const refreshToken = localStorage.getItem('skillverify_refresh_token');
       if (refreshToken) {
         try {
-          const res = await axios.post('/api/auth/refresh', { refreshToken });
+          const base = (api.defaults.baseURL || '/api').replace(/\/+$/, '');
+          const res = await axios.post(`${base}/auth/refresh`, { refreshToken });
           if (res.data.success) {
             const { accessToken, refreshToken: newRefresh } = res.data.data;
             localStorage.setItem('skillverify_token', accessToken);

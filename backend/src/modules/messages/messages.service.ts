@@ -104,11 +104,20 @@ export class MessagesService {
     }
 
     // Verify participant authorization
-    const isEmployer = user.sub === job.employerId.toString();
-    const isApplicant = user.sub === partnerId || partnerId === job.employerId.toString();
+    const jobEmployerId = job.employerId.toString();
+    const isEmployer = user.role === Role.EMPLOYER && user.sub === jobEmployerId;
+    const isApplicant = user.role === Role.APPLICANT && partnerId === jobEmployerId;
 
-    if (!isEmployer && user.sub !== partnerId && user.role !== Role.ADMIN) {
+    if (!isEmployer && !isApplicant && user.role !== Role.ADMIN) {
       throw new ForbiddenException('You are not authorized to view this message thread');
+    }
+
+    if (user.role !== Role.ADMIN) {
+      await this.verifyMessagingEligibility(
+        jobId,
+        isApplicant ? user.sub : partnerId,
+        jobEmployerId,
+      );
     }
 
     return this.messageModel
