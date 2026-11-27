@@ -52,7 +52,7 @@ export const SkillGapBriefPanel: React.FC<SkillGapBriefPanelProps> = ({
       const res = await api.post('/ai/skill-gap-brief', {
         jobId,
         provider,
-        ...(model ? { model } : {}),
+        ...(model && (provider === 'auto' || provider === 'tokens-bd') ? { model } : {}),
       });
       setBrief(res.data.data);
       toast.success('Personalized study plan generated!');
@@ -151,7 +151,7 @@ export const SkillGapBriefPanel: React.FC<SkillGapBriefPanelProps> = ({
 
       {/* Loading Skeleton State */}
       {loading && (
-        <div className="space-y-2.5 animate-pulse" aria-busy="true">
+        <div className="space-y-2.5 animate-pulse" aria-busy="true" aria-live="polite">
           <div className="h-12 rounded-xl border-2 border-black/30 bg-yellow-100/70" />
           <div className="h-20 rounded-xl border-2 border-black/30 bg-white" />
           <div className="h-20 rounded-xl border-2 border-black/30 bg-white" />
@@ -168,7 +168,7 @@ export const SkillGapBriefPanel: React.FC<SkillGapBriefPanelProps> = ({
 
       {/* Success State */}
       {!loading && brief && (
-        <div className="space-y-3">
+        <div className="space-y-3" aria-live="polite">
           {brief.source === 'template' && provider !== 'template' && (
             <div className="p-2.5 rounded-lg border-2 border-black bg-amber-100 text-amber-950 text-[11px] font-bold">
               Cloud AI engine unavailable — generated using SkillVerify&apos;s deterministic study-plan template.
@@ -182,8 +182,13 @@ export const SkillGapBriefPanel: React.FC<SkillGapBriefPanelProps> = ({
             <p className="text-xs font-bold text-black leading-relaxed">{brief.summary}</p>
           </div>
 
-          <div className="space-y-2.5">
-            {brief.studySteps.map((step, idx) => {
+          {brief.studySteps.length === 0 ? (
+            <div className="p-3.5 rounded-xl border-2 border-black bg-neo-mint text-black text-xs font-bold">
+              All listed circular skills match your profile. Review core concepts above before starting the assessment.
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {brief.studySteps.map((step, idx) => {
               const badge = PRIORITY_BADGE[step.priority] || PRIORITY_BADGE.medium;
               return (
                 <div
@@ -209,8 +214,9 @@ export const SkillGapBriefPanel: React.FC<SkillGapBriefPanelProps> = ({
                   </div>
                 </div>
               );
-            })}
-          </div>
+              })}
+            </div>
+          )}
 
           {/* RULE-026 Attribution & Privacy Footer */}
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-dashed border-black/30 text-[11px] font-bold text-black/75">

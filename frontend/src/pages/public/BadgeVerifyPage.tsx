@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { BadgeTier, VerifyBadgeResponse } from '@skillverify/shared';
 import {
@@ -37,6 +37,15 @@ export const BadgeVerifyPage: React.FC = () => {
   const [apiError, setApiError] = useState<string | null>(null);
   const [result, setResult] = useState<VerifyBadgeResponse | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   const runLookup = useCallback(async (normalizedCode: string) => {
     try {
@@ -112,7 +121,10 @@ export const BadgeVerifyPage: React.FC = () => {
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 2500);
+      if (copyTimerRef.current) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2500);
     } catch {
       toast.error('Clipboard permission denied. Copy the URL from your browser bar.');
     }
@@ -203,6 +215,7 @@ export const BadgeVerifyPage: React.FC = () => {
             )}
           </form>
 
+          <div aria-live="polite" className="space-y-4">
           {/* Loading State */}
           {loading && (
             <div className="p-8 rounded-base border-2 border-black bg-[#FFFDF5] text-black flex flex-col items-center gap-3 text-center">
@@ -340,12 +353,19 @@ export const BadgeVerifyPage: React.FC = () => {
               </div>
             </div>
           )}
+          </div>
 
           <div className="pt-2 border-t-2 border-dashed border-black/20 dark:border-white/20 flex items-center justify-between text-xs font-bold">
-            <Link to="/jobs" className="underline hover:text-black dark:hover:text-white">
+            <Link
+              to="/jobs"
+              className="underline hover:text-black dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white rounded px-1"
+            >
               Browse Verified Jobs
             </Link>
-            <Link to="/" className="underline hover:text-black dark:hover:text-white">
+            <Link
+              to="/"
+              className="underline hover:text-black dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white rounded px-1"
+            >
               Back to Home
             </Link>
           </div>
