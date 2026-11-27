@@ -85,7 +85,7 @@ export const LandingPage: React.FC = () => {
               </div>
 
               {/* CTA Buttons */}
-              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 w-full sm:w-auto mb-8">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:gap-4 w-full sm:w-auto mb-8">
                 <Link to="/jobs">
                   <NeoButton variant="primary" size="lg" className="w-full sm:w-auto">
                     Browse Verified Jobs

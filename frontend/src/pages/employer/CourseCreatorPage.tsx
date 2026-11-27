@@ -402,7 +402,7 @@ export const CourseCreatorPage: React.FC = () => {
                   onClick={() => setShowAiModal(true)}
                   className="inline-flex items-center gap-1.5"
                 >
-                  <Sparkles className="w-4 h-4 text-black" />
+                  <Sparkles className="w-4 h-4" />
                   <span>Generate Course Draft</span>
                 </NeoButton>
               )}

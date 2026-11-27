@@ -71,7 +71,7 @@ export const SkillGapBriefPanel: React.FC<SkillGapBriefPanelProps> = ({
       borderWidth="2"
       shadowSize="sm"
       padding="md"
-      className="mt-5 bg-[#FFFDF5] text-black space-y-4"
+      className="mt-5 bg-[#FFFDF5] dark:bg-[#FFFDF5] text-black dark:text-black space-y-4"
     >
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">

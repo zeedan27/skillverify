@@ -13,6 +13,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import api from '../../api/client';
+import { useToast } from '../../context/ToastContext';
 import { NeoBadge } from '../../components/ui/NeoBadge';
 import { NeoButton } from '../../components/ui/NeoButton';
 import { DecorativeSparkle } from '../../components/ui/DecorativeSparkle';
@@ -26,6 +27,7 @@ const TIER_CARD_STYLES: Record<BadgeTier, { surface: string; label: string }> = 
 };
 
 export const BadgeVerifyPage: React.FC = () => {
+  const toast = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialCode = (searchParams.get('code') || '').toUpperCase().trim();
 
@@ -39,6 +41,7 @@ export const BadgeVerifyPage: React.FC = () => {
   const runLookup = useCallback(async (normalizedCode: string) => {
     try {
       setLoading(true);
+      setValidationError(null);
       setApiError(null);
       setResult(null);
       const res = await api.get(`/public/badge/${encodeURIComponent(normalizedCode)}`);
@@ -54,9 +57,20 @@ export const BadgeVerifyPage: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (initialCode && CODE_REGEX.test(initialCode)) {
+    setCodeInput(initialCode);
+    if (!initialCode) {
+      setValidationError(null);
+      setApiError(null);
+      setResult(null);
+      setLoading(false);
+      return;
+    }
+
+    if (CODE_REGEX.test(initialCode)) {
       runLookup(initialCode);
-    } else if (initialCode) {
+    } else {
+      setResult(null);
+      setApiError(null);
       setValidationError(
         'Invalid code format. Verification codes must be exactly 12 hexadecimal characters (0-9, A-F).',
       );
@@ -78,8 +92,11 @@ export const BadgeVerifyPage: React.FC = () => {
     }
 
     setValidationError(null);
-    setSearchParams({ code: normalized });
-    runLookup(normalized);
+    if (normalized === initialCode) {
+      runLookup(normalized);
+    } else {
+      setSearchParams({ code: normalized });
+    }
   };
 
   const handleClear = () => {
@@ -90,11 +107,15 @@ export const BadgeVerifyPage: React.FC = () => {
     setSearchParams({});
   };
 
-  const handleCopyShareLink = (code: string) => {
+  const handleCopyShareLink = async (code: string) => {
     const shareUrl = `${window.location.origin}/verify?code=${encodeURIComponent(code)}`;
-    navigator.clipboard.writeText(shareUrl);
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2500);
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2500);
+    } catch {
+      toast.error('Clipboard permission denied. Copy the URL from your browser bar.');
+    }
   };
 
   const tierStyle = result?.badge

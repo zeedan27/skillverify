@@ -28,6 +28,8 @@ export const AiQuizGeneratorModal: React.FC<Props> = ({
   const [result, setResult] = useState<GeneratedQuizResponse | null>(null);
 
   const handleGenerate = async () => {
+    const clampedCount = Math.min(20, Math.max(10, Number(count) || 10));
+    setCount(clampedCount);
     try {
       setGenerating(true);
       setErrorMessage(null);
@@ -35,10 +37,10 @@ export const AiQuizGeneratorModal: React.FC<Props> = ({
 
       const res = await api.post('/ai/generate-quiz', {
         jobId,
-        count: Number(count),
+        count: clampedCount,
         multiRatio: Number(multiRatio),
         provider,
-        ...(model ? { model } : {}),
+        ...(model && (provider === 'auto' || provider === 'tokens-bd') ? { model } : {}),
       });
 
       setResult(res.data.data);
@@ -135,9 +137,8 @@ export const AiQuizGeneratorModal: React.FC<Props> = ({
                     min={10}
                     max={20}
                     value={count}
-                    onChange={(e) =>
-                      setCount(Math.min(20, Math.max(10, Number(e.target.value) || 10)))
-                    }
+                    onChange={(e) => setCount(Number(e.target.value))}
+                    onBlur={() => setCount((prev) => Math.min(20, Math.max(10, prev || 10)))}
                     className="w-full px-4 py-2.5 rounded-xl border-2 border-black bg-white text-xs font-bold text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black transition"
                   />
                   <p className="text-[11px] font-bold text-black/60 mt-1">
