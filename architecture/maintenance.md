@@ -25,8 +25,9 @@ All 26 variable names are declared in `.env.example` (never store raw values in 
 | `GET /api/healthz/live` | Process liveness probe (`@SkipThrottle()`) | Returns `200` `{ status: "ok", uptimeSeconds, timestamp }` with zero DB dependencies | Orchestrator restarts hung container |
 | `GET /api/healthz/ready` | DB + storage + AI readiness probe (`@SkipThrottle()`) | Returns `200` `{ status: "ready", db: "connected", storageMode, aiTokensBdConfigured, timestamp }` | Returns `503` (`degraded`) when `connection.readyState !== 1`; load balancer pulls instance out of rotation |
 | **Graceful Shutdown & Timeouts** | `app.enableShutdownHooks()` + `trust proxy = 1` in `main.ts` | Closes NestJS lifecycle hooks and Mongoose connections cleanly on `SIGTERM` | Set upstream reverse-proxy idle timeout below Node server keep-alive (`65s` behind `60s` proxy) to prevent 502s |
-| **Caching Headers (`caching-and-scaling.md`)** | CDN / browser cache posture | Vite hashed assets (`dist/assets/*`): `Cache-Control: public, max-age=31536000, immutable`; `index.html`: `no-cache`; authenticated API routes (`/api/auth/*`, `/api/ai/*`, `/api/users/*`, `/api/quiz/*`): `Cache-Control: private, no-store` (enforced at reverse proxy/CDN in Cycle 1; app middleware tracked for Cycle 2) | Never emit `public` or `s-maxage` on routes inspecting `Authorization` headers |
-| **Database Pooling & Backups** | MongoDB Atlas (T1 Production) | Mongoose default pool (`maxPoolSize <= 10` per replica) well below Atlas tier connection limits; automated daily Atlas snapshots / PITR enabled before production traffic | Verify snapshot restore quarterly; never use `ENABLE_MEMORY_DB_FALLBACK=true` in staging/prod |
+| **Caching Headers (`caching-and-scaling.md`)** | CDN / browser cache posture | Vite hashed assets (`dist/assets/*`): `Cache-Control: public, max-age=31536000, immutable`; `index.html`: `no-cache`; `/api/*` (except `/api/healthz/*`): `Cache-Control: private, no-store` enforced directly in `securityHeadersMiddleware` (`main.ts`) + `vercel.json` | Never emit `public` or `s-maxage` on routes inspecting `Authorization` headers |
+| **HTTP Security Headers (`caching-and-scaling.md` §5)** | Transport & browser hardening | `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`, `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()`, `Referrer-Policy: strict-origin-when-cross-origin`, `HSTS` (`max-age=2592000` in prod/`vercel.json`) | Required across both Render API and Vercel SPA |
+| **Durable Storage & MongoDB Backups** | Firebase Storage + MongoDB Atlas (T1 Production) | `StorageService` aborts uploads with `500` in `NODE_ENV=production` if Firebase env vars are missing (never uses ephemeral container disk). Mongoose default pool (`maxPoolSize <= 10`) + automated daily Atlas snapshots / PITR | Verify snapshot restore quarterly; never use `ENABLE_MEMORY_DB_FALLBACK=true` in staging/prod |
 
 ---
 
@@ -34,32 +35,29 @@ All 26 variable names are declared in `.env.example` (never store raw values in 
 
 > **Deploy Rule (`AGENTS.md` / `skills-and-safety.md`):** Deploy ONLY committed code through Git (CI + platform Git integration) or approved platform CLIs. Never upload local folders directly.
 
-### 3.1 Pre-Deploy Checklist
-1. Confirm `git status` is clean and `.gitignore` excludes `.env`, `.env.*` (except `.env.example`), `.data/`, `.tmp/`, `dist/`, `node_modules/`.
-2. Confirm GitHub Actions CI (`.github/workflows/ci.yml`) is green on `main`:
-   - `secret-scan` (`gitleaks/gitleaks-action@v2`)
-   - `verify-and-build` (`shared` build, `backend` & `frontend` `tsc --noEmit`, `npm --workspace=backend test`, `npm run build`)
-3. Deploy to **staging / preview** first before promoting to production.
+### 3.1 Pre-Deploy Checklist, ToS, Spin-Down & Quota Posture
+1. Confirm `git status` is clean and `.gitignore` / `.dockerignore` exclude `.env`, `.env.*` (except `.env.example`), `.data/`, `.tmp/`, `dist/`, `node_modules/`.
+2. Confirm GitHub Actions CI (`.github/workflows/ci.yml`) is green on `main` (`secret-scan` + `verify-and-build`).
+3. **Host Limits & Preview Isolation:**
+   - **Render (`render.yaml` + `Dockerfile`):** Free web services spin down after 15m idle (~50s cold starts, ephemeral filesystem); `render.yaml` targets `plan: starter` (always-on, predictable flat-rate quota) for commercial/staging SLA. Firebase Storage handles all durable PDFs/assets.
+   - **Vercel (`vercel.json`):** Commercial-eligible on Pro (Hobby is non-commercial); configure Vercel spend management hard limits to prevent metered bandwidth/build overages.
+   - **Side-Effect Isolation:** Staging uses dedicated staging `MONGODB_URI`, staging `FIREBASE_STORAGE_BUCKET`, `ALLOW_DEV_RESET_TOKEN_PREVIEW=false`, and a spend-capped `TOKENS_API_KEY`. No background cron jobs or live outbound email senders exist in Cycle 1.
 
-### 3.2 Backend Deployment (Render / Railway Git Integration)
-- **Root Directory:** Repository root (`.`)
-- **Build Command:** `npm --workspace=shared run build && npm --workspace=backend run build`
-- **Start Command:** `npm --workspace=backend run start:prod`
-- **Health Check Path:** `/api/healthz/ready`
-- **Required Platform Env Vars:** `NODE_ENV=production`, `PORT=3001`, `CLIENT_URL=<staging_or_prod_frontend_origin>`, `MONGODB_URI`, `ENABLE_MEMORY_DB_FALLBACK=false`, rotated `JWT_SECRET`, rotated `JWT_REFRESH_SECRET`, `TOKENS_API_KEY`, `TOKENS_BASE_URL=https://tokens.bd/v1`, `TOKENS_DEFAULT_MODEL`, `TOKENS_MAX_OUTPUT_TOKENS=4096`, Firebase Admin vars (`FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, `FIREBASE_STORAGE_BUCKET`), and rate-limit vars.
+### 3.2 Backend Deployment (Render Blueprint via `render.yaml` + `Dockerfile`)
+- **Connect Repo:** In Render Dashboard, **New + → Blueprint** → select `zeedan27/skillverify` (`main`) → detects [render.yaml](file:///d:/Projects/skillverify/render.yaml).
+- **Container & Health:** Builds `./Dockerfile` (`node:20-bookworm-slim` + system `chromium`, `PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium`, non-root `node` user) and polls `GET /api/healthz/ready`.
+- **Required `sync: false` Env Vars (set in Render Dashboard):** `CLIENT_URL` (`https://<staging-frontend>.vercel.app`), `MONGODB_URI`, rotated `>= 32`-char `JWT_SECRET` & `JWT_REFRESH_SECRET`, `TOKENS_API_KEY`, and Firebase Admin vars (`FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, `FIREBASE_STORAGE_BUCKET`).
 
-### 3.3 Frontend Deployment (Vercel / Netlify Git Integration)
-- **Root Directory:** Repository root (`.`) or workspace-aware build
-- **Build Command:** `npm --workspace=shared run build && npm --workspace=frontend run build`
-- **Output Directory:** `frontend/dist`
-- **SPA Rewrite:** Route `/*` -> `/index.html` (`200`) for React Router paths (`/jobs`, `/verify`, `/verify/:slug`, etc.)
-- **Required Env Var:** `VITE_API_BASE_URL=<https://staging-or-prod-api.example.com/api>`
+### 3.3 Frontend Deployment (Vercel Git Integration via `vercel.json`)
+- **Connect Repo:** In Vercel Dashboard (or `vercel link` after signing into `vercel-plugin`), import `zeedan27/skillverify` with **Root Directory = `.`** (repo root so `@skillverify/shared` resolves cleanly). [vercel.json](file:///d:/Projects/skillverify/vercel.json) supplies `installCommand`, `buildCommand`, `outputDirectory: "frontend/dist"`, SPA rewrites, immutable `/assets/*` caching, and security headers.
+- **Required Env Var (Vercel Project Settings):** `VITE_API_BASE_URL=https://<render-service>.onrender.com/api` (set per Preview/Production environment).
 
-### 3.4 Post-Deploy Staging Smoke Test (`/browser`)
-Before promoting staging to production, verify via `/browser` (isolated session, no personal credentials):
-1. `GET <API>/api/healthz/live` returns `200` (`status: "ok"`) and `GET <API>/api/healthz/ready` returns `200` (`db: "connected"`, `storageMode: "firebase"`).
-2. Landing (`/`), Jobs (`/jobs`), and Badge Verifier (`/verify`) render cleanly in light/dark modes with zero console errors and zero unexpected `>= 400` network responses.
-3. Login as seeded/test Applicant & Employer succeeds, `GET /api/ai/status` reflects Tokens.bd readiness without exposing keys or applicant billing fields, and protected cross-employer endpoints return `403`.
+### 3.4 Post-Deploy `/browser` Staging Smoke Test (Steps → Success Criteria → Cleanup)
+Run in an isolated `/browser` session against the live staging Vercel + Render URLs, logging Assertion Failures separately from Execution Errors in `progress.md`:
+1. **Health & Headers (Signed-Out):** Visit `<API>/api/healthz/live` and `<API>/api/healthz/ready` → *Success:* HTTP `200`, `db: "connected"`, `storageMode: "firebase"`, security headers (`nosniff`, `DENY`, `frame-ancestors 'none'`) present.
+2. **Public Surfaces & SEO (Signed-Out):** Visit `/`, `/jobs`, `/verify`, `/favicon.svg`, `/robots.txt` → *Success:* zero 404 assets, zero console/network errors, light/dark contrast intact.
+3. **Multi-Role Handoff (Dedicated Test Accounts):** Log in as test **Applicant** (`GET /api/ai/status` redacts billing; `SkillGapBriefPanel` generates brief per `RULE-026`) → switch/log in as test **Employer** (dashboard + `AiQuizGeneratorModal` draft generation + cross-tenant `403` check).
+4. **Cleanup:** Delete any temporary test jobs/drafts created during smoke testing and log out of `/browser`.
 
 ---
 

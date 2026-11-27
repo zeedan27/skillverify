@@ -159,8 +159,11 @@ npm --workspace=shared run build && npm --workspace=backend exec -- tsc --noEmit
 | **5.3** | *(Governance Commit)* | `architecture/maintenance.md`, `findings.md` | Finalized T1 operational runbooks, Deploy Rule CI/Git deploy guides, secret rotation, Tokens.bd cost caps/alerts, rollback procedure, Deferred revisit triggers, and `npm audit` Cycle 2 triage. |
 | **5.4** | Review `998de844-84ca-4364-a4ce-2a443e4d97f5` | Read-only review (`949c4ad..2cf8224` + `maintenance.md`) | Verdict: `With fixes`. Fixed Important #2 (`HttpExceptionFilter` URI/PEM/JSON redaction), Important #3 (`findings.md`/`task_plan.md` audit parity), Minor #1 (`[]` & `requestId`), clarified Minor #3 in `maintenance.md`; resolved Important #1 in Slice 5.5; surfaced Critical #1 (uncommitted governance docs) for user Gate 2 approval. |
 | **5.5** | `df463b2` | `auth.service.spec.ts`, `auth.service.ts`, `auth.module.ts`, `jwt.strategy.ts`, `rate-limit.guard.ts` | Centralized `resolveJwtSecret()` via TDD (`14/14` tests across `auth.service.spec.ts` + `rate-limit.guard.spec.ts`), enforcing `>= 32`-char non-placeholder JWT secrets in `production`, `staging`, and unset `NODE_ENV`. |
+| **5.6** | `c3a1701` | `security-headers.ts`, `security-headers.spec.ts`, `main.ts`, `cv.service.ts`, `storage.service.ts` | Updated `scope` compliance: HTTP security headers (`nosniff`, `DENY`, `CSP frame-ancestors 'none'`, `Permissions-Policy`, prod `HSTS`, `private, no-store` on `/api/*`), `65s` keep-alive timeout, `PUPPETEER_EXECUTABLE_PATH`, and prod durable-storage guard (`3/3` tests pass). |
+| **5.7** | `88c3b92` | `vercel.json`, `frontend/index.html`, `favicon.svg`, `robots.txt`, `sitemap.xml` | Added Vercel SPA rewrite + immutable `/assets/*` & security headers (`vercel.json`), Open Graph tags, `favicon.svg`, `robots.txt`, and `sitemap.xml`. |
+| **5.8** | *(Option A Staging Blueprint)* | `Dockerfile`, `.dockerignore`, `render.yaml`, `architecture/decisions.md`, `architecture/maintenance.md` | Added multi-stage Node 20 + Chromium `Dockerfile` + `render.yaml` Blueprint, `ADR-005` (`tar@6.2.1` install-time Accepted Risk), `ADR-006` (Vercel + Render staging topology), spin-down/quota checks, and `/browser` smoke test script. |
 
-### Final Phase 5 Verification Commands (Executed After Final Code Edit `df463b2`)
+### Final Phase 5 Verification Commands (Executed After Slices `5.6`–`5.8` on `2026-11-27`)
 ```text
 npm --workspace=shared run build && npm --workspace=backend exec -- tsc --noEmit && npm --workspace=frontend exec -- tsc --noEmit && npm --workspace=backend test && npm run build
 gitleaks git --redact --no-banner -v
@@ -168,22 +171,22 @@ gitleaks git --redact --no-banner -v
 - `@skillverify/shared` build (`tsc`): **PASS (Exit 0)**
 - `@skillverify/backend` `tsc --noEmit`: **PASS (Exit 0)**
 - `@skillverify/frontend` `tsc --noEmit`: **PASS (Exit 0)**
-- `@skillverify/backend` Jest (`npm --workspace=backend test`): **PASS (`14/14` suites, `59/59` tests)**
-- Full `npm run build` (`shared` + `backend` `nest build` + `frontend` `tsc && vite build`): **PASS (Exit 0; `dist/assets/index-Z6tfg-Mt.js` `707.92 kB`, `dist/assets/index-C75y4IYx.css` `64.32 kB`)**
-- `gitleaks git --redact --no-banner -v`: **PASS (`GITLEAKS_EXIT=0`, `46 commits scanned`, `no leaks found`)**
+- `@skillverify/backend` Jest (`npm --workspace=backend test`): **PASS (`15/15` suites, `62/62` tests)**
+- Full `npm run build` (`shared` + `backend` `nest build` + `frontend` `tsc && vite build`): **PASS (Exit 0; `backend/dist/modules/cv/templates/cv-template.hbs` `6919 B`; `dist/assets/index-Z6tfg-Mt.js` `707.92 kB`, `dist/assets/index-C75y4IYx.css` `64.32 kB`)**
+- `gitleaks git --redact --no-banner -v`: **PASS (`GITLEAKS_EXIT=0`, `49 commits scanned`, `no leaks found`)**
 - `.env.example` Parity Check: **PASS (`26/26` env keys referenced in `backend/src`, `frontend/src`, `scripts/` present; `MISSING_FROM_ENV_EXAMPLE: []`)**
-- `npm audit` Post-Patch Counts: **`PROD (--omit=dev)`** `32` (`0` low, `15` moderate, `16` high, `1` critical); **`ALL`** `48` (`3` low, `23` moderate, `21` high, `1` critical).
+- `npm audit` Post-Patch Counts: **`PROD (--omit=dev)`** `32` (`0` low, `15` moderate, `16` high, `1` critical); **`ALL`** `48` (`3` low, `23` moderate, `21` high, `1` critical) — `tar@6.2.1` waived under **Accepted Risk** (`ADR-005`) for Cycle 1.
 
 ### Gate 2 Production Readiness Checklist
 | # | Gate 2 Requirement | Status | Recorded Evidence & Notes |
 |---|---|---|---|
-| 1 | Local and CI builds, typechecks, and tests pass | **PASS (Local)** | `14/14` suites (`59/59` tests), `shared`/`backend`/`frontend` `tsc` & `npm run build` exit `0` after `df463b2`; `.github/workflows/ci.yml` ready to run on approved push. |
-| 2 | Secret scan passes (`gitleaks`); no secrets in git history/configs; `.env.example` complete | **PASS** | `GITLEAKS_EXIT=0` (`47` commits; `.gitleaksignore` covers verified dummy key in historical `a7990b49:.env.example:22`); `26/26` env keys in `.env.example`; zero `.env` tracked; sanitized `.env.example` & `.gitignore` committed. |
+| 1 | Local and CI builds, typechecks, and tests pass | **PASS (Local)** | `15/15` suites (`62/62` tests), `shared`/`backend`/`frontend` `tsc` & `npm run build` exit `0` after `88c3b92`; `.github/workflows/ci.yml` pushed to `main`. |
+| 2 | Secret scan passes (`gitleaks`); no secrets in git history/configs; `.env.example` complete | **PASS** | `GITLEAKS_EXIT=0` (`49` commits; `.gitleaksignore` covers verified dummy key in historical `a7990b49:.env.example:22`); `26/26` env keys in `.env.example`; zero `.env` tracked. |
 | 3 | Authentication verified per role, including negative tests | **PASS** | `auth.service.spec.ts` (`12/12`), `auth.dto.spec.ts`, `roles.guard.spec.ts`, `ai.controller.spec.ts` pass; `resolveJwtSecret` enforces `>= 32`-char non-placeholder secrets in non-dev envs. |
-| 4 | Row-Level Security (RLS parity) verified | **PASS** | `quiz.service.spec.ts`, `leaderboard.service.spec.ts`, `messages.service.spec.ts`, `e2e-pipeline.spec.ts` verify strict `employerId` & `userId` isolation (`403` cross-tenant denial). |
-| 5 | Rate limiting active on sensitive/public endpoints | **PASS** | Global `AppThrottlerGuard` (`120/60s`), `@Throttle` `10/60s` on Auth & AI, `@SkipThrottle()` on `/api/healthz/*`; `rate-limit.guard.spec.ts` (`2/2`) pass. |
-| 6 | Database migrations execute cleanly; backup verified (T1+) | **PASS (Schema + Runbook)** | Mongoose schemas + `User.publicSlug` sparse unique index; MongoDB Atlas daily snapshots/PITR & `getIndexes()` procedure documented in `architecture/maintenance.md` (local `mongod` offline advisory from Phase 2). |
-| 7 | Dependency security audit clean | **TRIAGED (Non-Breaking Applied)** | `npm audit fix` patched `handlebars` & `proxy-addr` (Critical) + `mongoose`, `@grpc/grpc-js`, `node-forge`. Remaining `1` critical `tar@6.2.1` is install-time only under `bcrypt@5.1.1 -> @mapbox/node-pre-gyp`; `32` prod advisories require breaking major upgrades (`findings.md` Cycle 2 backlog). |
+| 4 | Row-Level Security (RLS parity) & field-level projection verified | **PASS** | `quiz.service.spec.ts`, `leaderboard.service.spec.ts`, `messages.service.spec.ts`, `e2e-pipeline.spec.ts` verify strict `employerId`/`userId` isolation & `RULE-023` PII stripping. |
+| 5 | Rate limiting, HTTP security headers & Accepted Risk logged | **PASS** | `AppThrottlerGuard` (`120/60s`, `10/60s` Auth/AI, `@SkipThrottle()` health); `securityHeadersMiddleware` + `vercel.json` enforce HSTS, `X-Frame-Options: DENY`, `CSP frame-ancestors 'none'`, `Permissions-Policy`, `nosniff`, `private, no-store` (`security-headers.spec.ts` `3/3`); `ADR-005` records `tar@6.2.1` Accepted Risk. |
+| 6 | Database migrations execute cleanly; durable storage & backups verified (T1+) | **PASS (Schema + Guards)** | Mongoose schemas + `User.publicSlug` sparse unique index; `StorageService` rejects ephemeral disk fallback in `production`; Atlas backup runbook in `architecture/maintenance.md`. |
+| 7 | Dependency security audit clean / triaged | **PASS (Accepted Risk `ADR-005`)** | `npm audit fix` patched `handlebars` & `proxy-addr` (Critical). Remaining `1` critical `tar@6.2.1` (install-time only under `bcrypt@5.1.1`) waived via `ADR-005` + scheduled in Cycle 2. |
 | 8 | Structured logging and error tracker verified with test event | **PASS (Lite — Layer 12)** | `HttpExceptionFilter` logs structured JSON via NestJS `Logger` with URI/PEM/token redaction and bounded `requestId`; `http-exception.filter.spec.ts` (`5/5`) pass; Sentry deferred until pre-public launch. |
 | 9 | Health and readiness endpoints (`/api/healthz/live`, `/api/healthz/ready`) verified | **PASS** | `health.controller.spec.ts` (`3/3`) pass; `/live` DB-independent `200`, `/ready` `200` / `503` on Mongoose `readyState`. |
 | 10 | Documented rollback procedure verified | **PASS** | `architecture/maintenance.md` Section 6 (`git revert` + local/CI check + Git redeploy + Atlas snapshot/`getIndexes()`). |

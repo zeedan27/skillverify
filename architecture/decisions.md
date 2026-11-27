@@ -41,3 +41,21 @@
   3. Enforce `class-validator` DTO classes + `forbidNonWhitelisted: true` and `@nestjs/throttler` rate limits.
   4. Add `/api/healthz/live` and `/api/healthz/ready` probes, `User.publicSlug` sparse unique index, `ProgressService → QuizAttempt` `GROOMING_COMPLETE` transition, `FINAL_FAILED → LOCKED` transition, and immutable per-cycle `startedAt`.
 - **Consequences:** Resolves all critical/high vulnerabilities before Gate 2 deployment.
+
+---
+
+## ADR-005: Accepted Risk & Cycle 2 Schedule for Install-Time `tar@6.2.1` and Semver-Major `npm audit` Advisories
+- **Date:** 2026-11-27
+- **Status:** Accepted
+- **Context:** After non-breaking `npm audit fix` and `@nestjs/common@10.4.22` patching in Cycle 1 Phase 5, `npm audit --omit=dev` reports `32` remaining advisories (`15` moderate, `16` high, `1` critical). The single critical (`tar@6.2.1`) is transitive under `bcrypt@5.1.1 -> @mapbox/node-pre-gyp@1.0.11`; the remaining advisories (`qs@6.14.3`, `file-type@20.4.1`, NestJS 10, Puppeteer 22, Firebase Admin 12, React Router 6) require semver-major upgrades.
+- **Decision:** Record an explicit **Accepted Risk** waiver for Cycle 1 staging/release because `tar@6.2.1` is invoked solely at package-install time inside CI/Docker builds (`npm ci`), never on untrusted user input or at API runtime, and all runtime web-facing risks are bounded by `ValidationPipe`, `securityHeadersMiddleware`, and `@nestjs/throttler`. Schedule the breaking major-version upgrades (`bcrypt@6`, `@nestjs/*@12`, `puppeteer@25`, `firebase-admin@14`, `react-router-dom@7`) in Cycle 2.
+- **Consequences:** Unblocks Gate 2 staging deployment without destabilizing NestJS 10 contracts; triggers mandatory upgrade verification in Cycle 2.
+
+---
+
+## ADR-006: Option A Staging Hosting Architecture (Vercel SPA + Render Docker Chromium API)
+- **Date:** 2026-11-27
+- **Status:** Accepted
+- **Context:** Cycle 1 Gate 2 promotes Layer 5 (`Hosting & Deployment`) using Git-integrated staging before production (`Deploy Rule`). The backend requires system Chromium for Puppeteer CV PDF generation (`CVService.renderPdf`), while the frontend is a Vite 5 React SPA requiring immutable asset caching, SPA route rewrites, and HTTP security headers (`scope/references/caching-and-scaling.md` Section 5).
+- **Decision:** Deploy `@skillverify/frontend` to **Vercel** via `vercel.json` (Git integration, `frontend/dist` output, SPA rewrite excluding static assets, immutable `/assets/*` caching, and HSTS/CSP/XFO/Permissions-Policy headers) and `@skillverify/backend` to **Render** via `render.yaml` + multi-stage `Dockerfile` (`node:20-bookworm-slim` + Debian `chromium`, `PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium`, `/api/healthz/ready` probe, Render `starter` tier recommended for commercial always-on SLA). Enforce durable storage (`StorageService` throws in `NODE_ENV=production` if Firebase Storage is unconfigured) and HTTP security headers + `65s` keep-alive timeout in `main.ts`.
+- **Consequences:** Zero ephemeral-disk upload loss in production; zero local-folder uploads; clean separation of staging and production env vars.

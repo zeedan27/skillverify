@@ -1,0 +1,60 @@
+services:
+  - type: web
+    name: skillverify-api-staging
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    # Use 'starter' for always-on staging/prod (avoids Render Free 15m idle spin-down cold starts).
+    # Switch to 'free' only for non-SLA demos where 50s wakeups are acceptable.
+    plan: starter
+    region: singapore
+    autoDeploy: true
+    healthCheckPath: /api/healthz/ready
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3001
+      - key: ENABLE_MEMORY_DB_FALLBACK
+        value: false
+      - key: ALLOW_DEV_RESET_TOKEN_PREVIEW
+        value: false
+      - key: TOKENS_BASE_URL
+        value: https://tokens.bd/v1
+      - key: TOKENS_DEFAULT_MODEL
+        value: deepseek-ai/deepseek-v4.1-flash-1017
+      - key: TOKENS_MAX_OUTPUT_TOKENS
+        value: 4096
+      - key: THROTTLE_TTL_MS
+        value: 60000
+      - key: THROTTLE_LIMIT_DEFAULT
+        value: 120
+      - key: THROTTLE_LIMIT_AUTH
+        value: 10
+      - key: THROTTLE_LIMIT_AI
+        value: 10
+      - key: JWT_EXPIRES_IN
+        value: 15m
+      - key: JWT_REFRESH_EXPIRES_IN
+        value: 7d
+      - key: PUPPETEER_EXECUTABLE_PATH
+        value: /usr/bin/chromium
+      # Set all secrets and environment-specific URLs in Render Dashboard (never commit values):
+      - key: CLIENT_URL
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_REFRESH_SECRET
+        sync: false
+      - key: TOKENS_API_KEY
+        sync: false
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+      - key: FIREBASE_CLIENT_EMAIL
+        sync: false
+      - key: FIREBASE_PRIVATE_KEY
+        sync: false
+      - key: FIREBASE_STORAGE_BUCKET
+        sync: false

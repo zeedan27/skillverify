@@ -180,10 +180,18 @@
   - Ran fresh read-only `requesting-code-review` subagent pass (`998de844-84ca-4364-a4ce-2a443e4d97f5`) on `949c4ad..2cf8224` + `architecture/maintenance.md`
 - [x] **Slice 5.5 (`df463b2` | Review Remediation — Important #1 | 5 files):**
   - Centralized `resolveJwtSecret()` across `auth.service.ts`, `auth.module.ts`, `jwt.strategy.ts`, and `rate-limit.guard.ts` with TDD (`auth.service.spec.ts`), enforcing `>= 32`-char non-placeholder secrets in all non-dev/non-test environments
-  - Validated full 14-item Gate 2 Production Readiness Checklist and logged fresh terminal evidence in `progress.md`; updated `AGENTS.md`
-- [ ] **Gate 2 Approval Checkpoint (Hard Stop):**
-  - [x] Committed Phase 0–2 & Phase 5 governance/config docs (`.env.example`, `.gitignore`, `AGENTS.md`, `architecture/*`, etc.) and removed legacy `GIT_IMPLEMENTATION_PLAN.md` per user approval (`git status` clean)
-  - [ ] Obtain explicit user approval for `git push origin main`, staging deployment + `/browser` staging smoke test, and `/learn` session wrap-up
+  - Validated full Gate 2 Production Readiness Checklist and logged fresh terminal evidence in `progress.md`; updated `AGENTS.md`
+- [x] **Slice 5.6 (`c3a1701` | Updated `scope` Staging Security & Storage | 5 files):**
+  - Added `securityHeadersMiddleware` (`X-Content-Type-Options`, `X-Frame-Options`, `CSP: frame-ancestors 'none'`, `Permissions-Policy`, `HSTS` in prod, `Cache-Control: private, no-store` on `/api/*` excl. `/api/healthz/*`) + `65s` keep-alive timeout in `main.ts`
+  - Added `PUPPETEER_EXECUTABLE_PATH` support in `CVService.renderPdf` and production durable-storage enforcement in `StorageService` (`security-headers.spec.ts` `3/3` pass)
+- [x] **Slice 5.7 (`88c3b92` | Vercel Frontend Config & Public SEO | 5 files):**
+  - Added `frontend/public/favicon.svg`, `robots.txt`, `sitemap.xml`, Open Graph + description tags in `frontend/index.html`, and root `vercel.json` (SPA rewrite, immutable `/assets/*`, HTTP security headers)
+- [x] **Slice 5.8 (Render Docker Blueprint, Gate 2 ADRs & Updated Verification | 3 infra + docs):**
+  - Added multi-stage Chromium `Dockerfile`, `.dockerignore`, and `render.yaml` Blueprint (`starter` SLA + `/api/healthz/ready` + `sync: false` secrets)
+  - Recorded `ADR-005` (`tar@6.2.1` install-time Accepted Risk) & `ADR-006` (Vercel + Render staging topology) in `architecture/decisions.md` and updated `architecture/maintenance.md` with spin-down/quota checks and `/browser` smoke test script (`Steps → Success Criteria → Cleanup`)
+- [ ] **Gate 2 Staging Execution & Sign-Off (Hard Stop):**
+  - [x] Committed Phase 0–2 & Phase 5 governance/config docs (`966a858`), pushed `main` (`966a858` + staging prep commits pending push)
+  - [ ] Push Slices `5.6–5.8` to `origin/main`, connect Vercel + Render staging dashboards/env vars, run live `/browser` staging smoke test, and close Cycle 1 with `/learn`
 
 ---
 
