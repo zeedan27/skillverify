@@ -97,6 +97,11 @@ export const LandingPage: React.FC = () => {
                     Employer Sign Up
                   </NeoButton>
                 </Link>
+                <Link to="/verify">
+                  <NeoButton variant="black" size="lg" className="w-full sm:w-auto">
+                    Verify a Badge
+                  </NeoButton>
+                </Link>
               </div>
 
               {/* Social Proof */}

@@ -38,6 +38,7 @@ import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { NotificationsPage } from './pages/notifications/NotificationsPage';
 
 import { PublicPortfolioPage } from './pages/public/PublicPortfolioPage';
+import { BadgeVerifyPage } from './pages/public/BadgeVerifyPage';
 import { LandingPage } from './pages/LandingPage';
 
 export const App: React.FC = () => {
@@ -55,6 +56,7 @@ export const App: React.FC = () => {
           <Route path="/jobs" element={<JobBrowsePage />} />
           <Route path="/jobs/:id" element={<JobDetailsPage />} />
           <Route path="/companies/:employerId" element={<CompanyProfilePage />} />
+          <Route path="/verify" element={<BadgeVerifyPage />} />
           <Route path="/verify/:slug" element={<PublicPortfolioPage />} />
 
           {/* Any Authenticated User */}

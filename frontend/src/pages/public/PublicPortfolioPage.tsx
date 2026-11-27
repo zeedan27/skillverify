@@ -200,23 +200,32 @@ export const PublicPortfolioPage: React.FC = () => {
                       <div className="font-mono text-xs font-black text-black dark:text-white truncate">
                         Code: {b.verifyCode}
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => copyVerifyCode(b.verifyCode)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm text-xs font-black bg-white dark:bg-zinc-900 border-2 border-black dark:border-white text-black dark:text-white shadow-neo-sm hover:translate-x-[1px] hover:translate-y-[1px] transition"
-                      >
-                        {copiedCode === b.verifyCode ? (
-                          <>
-                            <Check className="w-3.5 h-3.5 text-green-700 stroke-[3px]" />
-                            <span>Copied</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-3.5 h-3.5 stroke-[2.5px]" />
-                            <span>Copy Code</span>
-                          </>
-                        )}
-                      </button>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <Link
+                          to={`/verify?code=${encodeURIComponent(b.verifyCode)}`}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm text-xs font-black bg-main border-2 border-black text-black shadow-neo-sm hover:translate-x-[1px] hover:translate-y-[1px] transition"
+                        >
+                          <ShieldCheck className="w-3.5 h-3.5 stroke-[2.5px]" />
+                          <span>Verify</span>
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => copyVerifyCode(b.verifyCode)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm text-xs font-black bg-white dark:bg-zinc-900 border-2 border-black dark:border-white text-black dark:text-white shadow-neo-sm hover:translate-x-[1px] hover:translate-y-[1px] transition"
+                        >
+                          {copiedCode === b.verifyCode ? (
+                            <>
+                              <Check className="w-3.5 h-3.5 text-green-700 stroke-[3px]" />
+                              <span>Copied</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3.5 h-3.5 stroke-[2.5px]" />
+                              <span>Copy Code</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
                     </div>
                   </div>
                 );

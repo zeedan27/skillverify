@@ -36,6 +36,14 @@ export const Navbar: React.FC = () => {
 
         {/* Navigation Links */}
         <nav className="flex items-center gap-3 sm:gap-6">
+          <Link
+            to="/verify"
+            className="text-sm font-black text-black dark:text-white hover:text-neutral-700 flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white rounded px-1"
+          >
+            <ShieldCheck className="w-4 h-4 stroke-[2.5px]" />
+            <span className="hidden sm:inline">Verify Badge</span>
+          </Link>
+
           {user ? (
             <>
               {user.role === Role.APPLICANT && (
