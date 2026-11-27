@@ -12,7 +12,13 @@ import { ApiError } from '@skillverify/shared';
 function redactSensitiveText(input: string): string {
   return input
     .replace(/(Bearer\s+)[A-Za-z0-9._-]+/gi, '$1[REDACTED]')
-    .replace(/([A-Z0-9_]*(?:KEY|SECRET|TOKEN|PASSWORD)\s*=\s*)([^\s,;]+)/gi, '$1[REDACTED]');
+    .replace(/([a-z][a-z0-9+.-]*:\/\/[^:/@\s]+:)([^@\s]+)(@)/gi, '$1[REDACTED]$3')
+    .replace(/-----BEGIN [^-]+-----[\s\S]*?-----END [^-]+-----/g, '[REDACTED_PRIVATE_KEY]')
+    .replace(/([A-Z0-9_]*(?:KEY|SECRET|TOKEN|PASSWORD)\s*=\s*)([^\s,;]+)/gi, '$1[REDACTED]')
+    .replace(
+      /((?:"|')?[a-z0-9_]*(?:key|secret|token|password)(?:"|')?\s*:\s*(?:"|')?)([^"',}\s]+)((?:"|')?)/gi,
+      '$1[REDACTED]$3',
+    );
 }
 
 @Catch()
@@ -39,10 +45,11 @@ export class HttpExceptionFilter implements ExceptionFilter {
     if (typeof exceptionResponse === 'string') {
       message = exceptionResponse;
     } else if (exceptionResponse && typeof exceptionResponse === 'object') {
-      message = exceptionResponse.message || message;
       if (Array.isArray(exceptionResponse.message)) {
-        message = exceptionResponse.message[0];
+        message = exceptionResponse.message[0] || message;
         errors = { validation: exceptionResponse.message };
+      } else if (typeof exceptionResponse.message === 'string' && exceptionResponse.message) {
+        message = exceptionResponse.message;
       }
     } else if (!isProd && exception instanceof Error) {
       message = exception.message;
@@ -54,9 +61,12 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const path = rawUrl.split('?')[0];
     const requestIdHeader =
       request?.headers?.['x-request-id'] || request?.headers?.['x-tokens-request-id'];
-    const requestId = Array.isArray(requestIdHeader)
+    const rawRequestId = Array.isArray(requestIdHeader)
       ? requestIdHeader[0]
       : requestIdHeader;
+    const requestId = rawRequestId
+      ? String(rawRequestId).replace(/[^a-zA-Z0-9._-]/g, '').slice(0, 64) || undefined
+      : undefined;
 
     const logMessage = redactSensitiveText(
       exception instanceof Error ? exception.message : message,

@@ -151,4 +151,55 @@ describe('HttpExceptionFilter (Structured Error Logging)', () => {
       }),
     );
   });
+
+  it('redacts MongoDB URI credentials, PEM private keys, and JSON secrets while bounding requestId', () => {
+    process.env.NODE_ENV = 'production';
+    const errorSpy = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    const filter = new HttpExceptionFilter();
+    const { host } = createMockHost({
+      method: 'GET',
+      originalUrl: '/api/jobs',
+      headers: {
+        'x-request-id': `req_${'a'.repeat(100)}!@#`,
+      },
+    });
+
+    filter.catch(
+      new Error(
+        'Connect mongodb+srv://dbuser:s3cr3tPass@cluster0.mongodb.net/db failed; {"apiKey":"tok_live_999"}; -----BEGIN PRIVATE KEY-----\nMIIEvAIBADAN\n-----END PRIVATE KEY-----',
+      ),
+      host,
+    );
+
+    const loggedRaw = errorSpy.mock.calls[0][0] as string;
+    expect(loggedRaw).not.toContain('s3cr3tPass');
+    expect(loggedRaw).not.toContain('tok_live_999');
+    expect(loggedRaw).not.toContain('MIIEvAIBADAN');
+    const parsed = JSON.parse(loggedRaw);
+    expect(parsed.requestId.length).toBe(64);
+    expect(parsed.requestId).not.toContain('!');
+  });
+
+  it('keeps non-empty fallback message when validation error array is empty', () => {
+    process.env.NODE_ENV = 'production';
+    const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const filter = new HttpExceptionFilter();
+    const { host, status, json } = createMockHost({
+      method: 'POST',
+      originalUrl: '/api/auth/register-applicant',
+      headers: {},
+    });
+
+    filter.catch(new BadRequestException([]), host);
+
+    expect(status).toHaveBeenCalledWith(400);
+    expect(json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        success: false,
+        statusCode: 400,
+        message: 'Internal server error',
+      }),
+    );
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+  });
 });
