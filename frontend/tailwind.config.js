@@ -9,10 +9,12 @@ export default {
     extend: {
       colors: {
         main: '#FFDC58',
+        'neo-yellow': '#FFDC58',
         'main-hover': '#F5D13B',
         'main-foreground': '#000000',
         canvas: '#FFFDF5',
         'success-mint': '#B4F481',
+        'neo-mint': '#B4F481',
         'alert-red': '#EF4444',
         brand: {
           50: '#eef2ff',

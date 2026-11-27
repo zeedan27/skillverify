@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import api from '../../api/client';
 import { useToast } from '../../context/ToastContext';
-import { Sparkles, Bot, AlertCircle, Check, X, Loader2, ArrowRight } from 'lucide-react';
-import { GeneratedQuizResponse, QuizQuestion } from '@skillverify/shared';
+import { Sparkles, AlertCircle, Check, X, Loader2, ArrowRight, RefreshCw } from 'lucide-react';
+import { AiEngineProvider, GeneratedQuizResponse, QuizQuestion } from '@skillverify/shared';
 import { NeoButton } from '../ui/NeoButton';
 import { NeoBadge } from '../ui/NeoBadge';
+import { AiEngineSelector } from '../ai/AiEngineSelector';
 
 interface Props {
   jobId: string;
@@ -19,123 +20,174 @@ export const AiQuizGeneratorModal: React.FC<Props> = ({
 }) => {
   const toast = useToast();
   const [count, setCount] = useState<number>(10);
-  const [multiRatio, setMultiRatio] = useState<number>(0.2); // 20%
+  const [multiRatio, setMultiRatio] = useState<number>(0.2);
+  const [provider, setProvider] = useState<AiEngineProvider>('auto');
+  const [model, setModel] = useState<string>('');
   const [generating, setGenerating] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [result, setResult] = useState<GeneratedQuizResponse | null>(null);
 
   const handleGenerate = async () => {
     try {
       setGenerating(true);
+      setErrorMessage(null);
       setResult(null);
 
       const res = await api.post('/ai/generate-quiz', {
         jobId,
         count: Number(count),
         multiRatio: Number(multiRatio),
+        provider,
+        ...(model ? { model } : {}),
       });
 
       setResult(res.data.data);
       toast.success(res.data.message || 'Questions generated successfully!');
     } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Failed to generate questions');
+      const msg = err.response?.data?.message || 'Failed to generate questions';
+      setErrorMessage(msg);
+      toast.error(msg);
     } finally {
       setGenerating(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-[#FFFDF5] rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-neo-lg border-3 border-black dark:border-white animate-in fade-in zoom-in-95 duration-150 overflow-hidden">
+    <div
+      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="ai-quiz-modal-title"
+    >
+      <div className="bg-[#FFFDF5] text-black rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-neo-lg border-3 border-black overflow-hidden">
         {/* Header */}
-        <div className="p-5 sm:p-6 border-b-2 border-black dark:border-white flex items-center justify-between bg-white dark:bg-zinc-900">
+        <div className="p-5 sm:p-6 border-b-2 border-black flex items-center justify-between bg-white">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-neo-yellow border-2 border-black dark:border-white flex items-center justify-center shadow-neo">
-              <Sparkles className="w-5 h-5 text-black dark:text-white" />
+            <div className="w-10 h-10 rounded-xl bg-neo-yellow border-2 border-black flex items-center justify-center shadow-neo-sm">
+              <Sparkles className="w-5 h-5 text-black" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base font-black text-black dark:text-white">AI Assessment Generator</h3>
+                <h3 id="ai-quiz-modal-title" className="text-base font-black text-black">
+                  AI Assessment Generator
+                </h3>
                 <NeoBadge variant="yellow" size="sm" className="font-mono">
-                  DUAL-ENGINE
+                  TOKENS.BD + FALLBACK
                 </NeoBadge>
               </div>
-              <p className="text-xs font-bold text-slate-600">
-                Powered by Gemma 4 (Cloud Engine) & Llama 3 (Local Fallback)
+              <p className="text-xs font-bold text-black/70">
+                Tokens.bd Cloud Gateway with Gemma 4 / Llama 3 / Template resilience
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg border-2 border-black dark:border-white bg-white dark:bg-zinc-900 hover:bg-slate-100 shadow-neo transition text-black dark:text-white"
+            aria-label="Close AI assessment generator"
+            className="p-1.5 rounded-lg border-2 border-black bg-white hover:bg-yellow-100 shadow-neo-sm transition text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="flex-1 p-5 sm:p-6 overflow-y-auto space-y-6">
+        <div className="flex-1 p-5 sm:p-6 overflow-y-auto space-y-5">
+          {errorMessage && (
+            <div
+              role="alert"
+              className="p-4 bg-red-50 border-2 border-black rounded-xl shadow-neo-sm text-black space-y-2"
+            >
+              <div className="flex items-start gap-2.5">
+                <AlertCircle className="w-5 h-5 text-alert-red shrink-0 mt-0.5" />
+                <div className="flex-1 text-xs">
+                  <p className="font-black uppercase tracking-wider">Generation Failed</p>
+                  <p className="font-bold mt-0.5">{errorMessage}</p>
+                </div>
+              </div>
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleGenerate}
+                  disabled={generating}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border-2 border-black bg-main text-black font-black text-xs shadow-neo-sm hover:translate-x-[1px] hover:translate-y-[1px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Retry</span>
+                </button>
+              </div>
+            </div>
+          )}
+
           {!result ? (
-            <div className="space-y-6">
+            <div className="space-y-5">
               {/* Configuration */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-black text-black dark:text-white uppercase mb-1.5">
+                  <label
+                    htmlFor="ai-quiz-count"
+                    className="block text-xs font-black text-black uppercase mb-1.5"
+                  >
                     Question Count (Pool: 10–20)
                   </label>
                   <input
+                    id="ai-quiz-count"
                     type="number"
                     min={10}
                     max={20}
                     value={count}
-                    onChange={(e) => setCount(Math.min(20, Math.max(10, Number(e.target.value))))}
-                    className="w-full px-4 py-2.5 rounded-xl border-2 border-black dark:border-white bg-white dark:bg-zinc-900 text-xs font-bold text-black dark:text-white focus:outline-none focus:shadow-neo transition"
+                    onChange={(e) =>
+                      setCount(Math.min(20, Math.max(10, Number(e.target.value) || 10)))
+                    }
+                    className="w-full px-4 py-2.5 rounded-xl border-2 border-black bg-white text-xs font-bold text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black transition"
                   />
-                  <p className="text-[11px] font-bold text-slate-500 mt-1">
+                  <p className="text-[11px] font-bold text-black/60 mt-1">
                     RULE-008: Assessment pools must contain 10 to 20 questions.
                   </p>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-black text-black dark:text-white uppercase mb-1.5">
+                  <label
+                    htmlFor="ai-quiz-multi-ratio"
+                    className="block text-xs font-black text-black uppercase mb-1.5"
+                  >
                     Multi-Choice Question Mix
                   </label>
                   <select
+                    id="ai-quiz-multi-ratio"
                     value={multiRatio}
                     onChange={(e) => setMultiRatio(Number(e.target.value))}
-                    className="w-full px-4 py-2.5 rounded-xl border-2 border-black dark:border-white bg-white dark:bg-zinc-900 text-xs font-bold text-black dark:text-white focus:outline-none focus:shadow-neo transition"
+                    className="w-full px-4 py-2.5 rounded-xl border-2 border-black bg-white text-xs font-bold text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black transition"
                   >
                     <option value={0}>0% Multi-choice (All Single Answer)</option>
                     <option value={0.2}>20% Multi-choice (Recommended)</option>
                     <option value={0.3}>30% Multi-choice</option>
                     <option value={0.5}>50% Multi-choice</option>
                   </select>
-                  <p className="text-[11px] font-bold text-slate-500 mt-1">
+                  <p className="text-[11px] font-bold text-black/60 mt-1">
                     Allows candidates to select all applicable correct options.
                   </p>
                 </div>
               </div>
 
-              {/* Hardware Optimization Advisory */}
-              <div className="p-4 bg-white dark:bg-zinc-900 rounded-xl border-2 border-black dark:border-white shadow-neo flex items-start gap-3">
-                <Bot className="w-5 h-5 text-black dark:text-white shrink-0 mt-0.5" />
-                <div className="text-xs text-slate-700 space-y-1">
-                  <p className="font-black text-black dark:text-white uppercase tracking-wider">
-                    Hardware-Optimized Dual Engine Pipeline
-                  </p>
-                  <p className="leading-relaxed font-medium">
-                    Generation uses <strong>gemma4:31b-cloud</strong> as the primary cloud engine to eliminate local CPU latency on laptop hardware. If offline, the pipeline automatically falls back to micro-chunked local <strong>llama3:latest</strong> or verified technical templates.
-                  </p>
-                </div>
-              </div>
+              <AiEngineSelector
+                idPrefix="ai-quiz-modal"
+                provider={provider}
+                model={model}
+                onProviderChange={setProvider}
+                onModelChange={setModel}
+              />
 
               {/* Constitutional Notice RULE-024 */}
-              <div className="p-4 bg-amber-100 rounded-xl border-2 border-black dark:border-white shadow-neo flex items-start gap-3 text-xs text-amber-950">
-                <AlertCircle className="w-5 h-5 text-amber-900 shrink-0 mt-0.5" />
+              <div className="p-4 bg-amber-100 rounded-xl border-2 border-black shadow-neo-sm flex items-start gap-3 text-xs text-amber-950">
+                <AlertCircle className="w-5 h-5 text-amber-950 shrink-0 mt-0.5" />
                 <div className="space-y-0.5">
-                  <p className="font-black uppercase tracking-wider">Constitutional Rule RULE-024 Notice:</p>
-                  <p className="font-medium leading-relaxed">
-                    AI-generated quiz questions are saved as unattached drafts. You must review the questions, verify the answer keys, and explicitly confirm attachment before the quiz goes live.
+                  <p className="font-black uppercase tracking-wider">
+                    Constitutional Rule RULE-024 Notice:
+                  </p>
+                  <p className="font-bold leading-relaxed">
+                    AI-generated quiz questions are saved as unattached drafts. You must review
+                    the questions, verify the answer keys, and explicitly confirm attachment
+                    before the quiz goes live.
                   </p>
                 </div>
               </div>
@@ -143,33 +195,53 @@ export const AiQuizGeneratorModal: React.FC<Props> = ({
           ) : (
             <div className="space-y-5">
               {/* Generation Result Summary */}
-              <div className="flex items-center justify-between p-4 bg-neo-mint rounded-xl border-2 border-black dark:border-white shadow-neo">
-                <div className="flex items-center gap-2.5">
-                  <Check className="w-5 h-5 text-black dark:text-white" />
-                  <div>
-                    <h4 className="text-xs font-black text-black dark:text-white uppercase">
+              <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-neo-mint text-black rounded-xl border-2 border-black shadow-neo-sm">
+                <div className="flex items-start gap-2.5">
+                  <Check className="w-5 h-5 text-black shrink-0 mt-0.5 stroke-[3px]" />
+                  <div className="space-y-1">
+                    <h4 className="text-xs font-black text-black uppercase">
                       Generated {result.questions.length} Assessment Questions
                     </h4>
-                    <span className="text-[11px] text-black dark:text-white font-bold">
-                      Engine Source: <code className="font-mono bg-white dark:bg-zinc-900 px-1.5 py-0.5 rounded border border-black dark:border-white">{result.source}</code>
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-black">
+                      <span>
+                        Source:{' '}
+                        <code className="font-mono bg-white px-1.5 py-0.5 rounded border border-black text-black">
+                          {result.source}
+                        </code>
+                      </span>
+                      {result.modelUsed && (
+                        <span>
+                          Model:{' '}
+                          <code className="font-mono bg-white px-1.5 py-0.5 rounded border border-black text-black">
+                            {result.modelUsed}
+                          </code>
+                        </span>
+                      )}
+                      {result.usage?.totalTokens && (
+                        <span>Tokens: {result.usage.totalTokens}</span>
+                      )}
+                      {result.requestId && (
+                        <span className="font-mono text-[10px]">ID: {result.requestId}</span>
+                      )}
+                    </div>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setResult(null)}
-                  className="text-xs font-black uppercase text-black dark:text-white hover:underline"
+                  className="text-xs font-black uppercase text-black underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black rounded px-1"
                 >
                   Regenerate
                 </button>
               </div>
 
-              {/* Warnings / RULE-024 */}
+              {/* Warnings / Partial Fallback Advisory */}
               {result.warnings && result.warnings.length > 0 && (
-                <div className="p-3 bg-amber-100 rounded-xl border-2 border-black dark:border-white text-[11px] text-amber-950 space-y-1 font-bold">
+                <div className="p-3 bg-amber-100 rounded-xl border-2 border-black text-[11px] text-amber-950 space-y-1 font-bold">
                   {result.warnings.map((w, idx) => (
-                    <p key={idx} className="flex items-center gap-1.5">
-                      <span>•</span> {w}
+                    <p key={idx} className="flex items-start gap-1.5">
+                      <span>•</span>
+                      <span>{w}</span>
                     </p>
                   ))}
                 </div>
@@ -177,21 +249,24 @@ export const AiQuizGeneratorModal: React.FC<Props> = ({
 
               {/* Preview of Questions */}
               <div className="space-y-3">
-                <h4 className="text-xs font-black uppercase tracking-wider text-black dark:text-white">
+                <h4 className="text-xs font-black uppercase tracking-wider text-black">
                   Questions Draft Preview
                 </h4>
                 <div className="max-h-64 overflow-y-auto space-y-3 pr-1">
                   {result.questions.map((q, idx) => (
-                    <div key={idx} className="p-3.5 bg-white dark:bg-zinc-900 rounded-xl border-2 border-black dark:border-white shadow-sm space-y-2 text-xs">
+                    <div
+                      key={idx}
+                      className="p-3.5 bg-white text-black rounded-xl border-2 border-black shadow-neo-sm space-y-2 text-xs"
+                    >
                       <div className="flex items-start justify-between gap-2">
-                        <span className="font-bold text-black dark:text-white">
+                        <span className="font-bold text-black">
                           {idx + 1}. {q.text}
                         </span>
-                        <span className="shrink-0 text-[10px] font-black px-2 py-0.5 rounded border border-black dark:border-white bg-neo-yellow text-black dark:text-white uppercase">
+                        <span className="shrink-0 text-[10px] font-black px-2 py-0.5 rounded border border-black bg-neo-yellow text-black uppercase">
                           {q.isMultiple ? 'Multi' : 'Single'} • {q.difficulty}
                         </span>
                       </div>
-                      <div className="grid grid-cols-2 gap-2 text-[11px]">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
                         {q.options.map((opt, oIdx) => {
                           const isCorrect = q.isMultiple
                             ? q.correctIndices?.includes(oIdx)
@@ -199,10 +274,8 @@ export const AiQuizGeneratorModal: React.FC<Props> = ({
                           return (
                             <div
                               key={oIdx}
-                              className={`p-2 rounded-lg border-2 border-black dark:border-white ${
-                                isCorrect
-                                  ? 'bg-neo-mint font-bold'
-                                  : 'bg-[#FFFDF5]'
+                              className={`p-2 rounded-lg border-2 border-black text-black ${
+                                isCorrect ? 'bg-neo-mint font-bold' : 'bg-[#FFFDF5]'
                               }`}
                             >
                               {String.fromCharCode(65 + oIdx)}) {opt}
@@ -211,8 +284,8 @@ export const AiQuizGeneratorModal: React.FC<Props> = ({
                         })}
                       </div>
                       {q.explanation && (
-                        <p className="text-[10px] text-slate-500 italic">
-                          💡 {q.explanation}
+                        <p className="text-[11px] font-medium text-black/75 italic">
+                          Explanation: {q.explanation}
                         </p>
                       )}
                     </div>
@@ -224,11 +297,11 @@ export const AiQuizGeneratorModal: React.FC<Props> = ({
         </div>
 
         {/* Footer */}
-        <div className="p-4 sm:px-6 border-t-2 border-black dark:border-white bg-white dark:bg-zinc-900 flex items-center justify-between">
+        <div className="p-4 sm:px-6 border-t-2 border-black bg-white flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={onClose}
-            className="text-xs font-black uppercase text-slate-500 hover:text-black dark:text-white transition"
+            className="text-xs font-black uppercase text-black/70 hover:text-black transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black rounded px-2 py-1"
           >
             Cancel
           </button>
@@ -244,12 +317,12 @@ export const AiQuizGeneratorModal: React.FC<Props> = ({
             >
               {generating ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin text-black dark:text-white" />
-                  <span>Synthesizing Questions...</span>
+                  <Loader2 className="w-4 h-4 animate-spin text-black" />
+                  <span>Drafting Questions...</span>
                 </>
               ) : (
                 <>
-                  <Sparkles className="w-4 h-4 text-black dark:text-white" />
+                  <Sparkles className="w-4 h-4 text-black" />
                   <span>Generate Questions</span>
                 </>
               )}
@@ -262,7 +335,7 @@ export const AiQuizGeneratorModal: React.FC<Props> = ({
                   onImport(result.questions, 'append');
                   onClose();
                 }}
-                className="px-4 py-2 rounded-xl border-2 border-black dark:border-white bg-white dark:bg-zinc-900 text-black dark:text-white font-black text-xs uppercase tracking-wider shadow-neo hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition"
+                className="px-4 py-2 rounded-xl border-2 border-black bg-white text-black font-black text-xs uppercase tracking-wider shadow-neo-sm hover:translate-x-[1px] hover:translate-y-[1px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
               >
                 Append to Pool
               </button>
@@ -276,7 +349,7 @@ export const AiQuizGeneratorModal: React.FC<Props> = ({
                 size="sm"
                 className="inline-flex items-center gap-1.5"
               >
-                <span>Import & Review (RULE-024)</span>
+                <span>Import &amp; Review (RULE-024)</span>
                 <ArrowRight className="w-4 h-4" />
               </NeoButton>
             </div>
