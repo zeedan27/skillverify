@@ -1,22 +1,31 @@
 import { Controller, Post, Body, HttpCode, HttpStatus } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
+import { ApiResponse, AuthTokens } from '@skillverify/shared';
 import {
-  RegisterApplicantDto,
-  RegisterEmployerDto,
-  LoginDto,
-  ForgotPasswordDto,
-  ResetPasswordDto,
-  ApiResponse,
-  AuthTokens,
-} from '@skillverify/shared';
+  ForgotPasswordRequestDto,
+  LoginRequestDto,
+  RefreshTokenRequestDto,
+  RegisterApplicantRequestDto,
+  RegisterEmployerRequestDto,
+  ResetPasswordRequestDto,
+} from './dto/auth.dto';
+
+const AUTH_THROTTLE = {
+  default: {
+    limit: Number(process.env.THROTTLE_LIMIT_AUTH || 10),
+    ttl: Number(process.env.THROTTLE_TTL_MS || 60000),
+  },
+};
 
 @Controller('api/auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Post('register/applicant')
+  @Throttle(AUTH_THROTTLE)
   async registerApplicant(
-    @Body() dto: RegisterApplicantDto,
+    @Body() dto: RegisterApplicantRequestDto,
   ): Promise<ApiResponse<{ user: any; tokens: AuthTokens }>> {
     const result = await this.authService.registerApplicant(dto);
     return {
@@ -28,8 +37,9 @@ export class AuthController {
   }
 
   @Post('register/employer')
+  @Throttle(AUTH_THROTTLE)
   async registerEmployer(
-    @Body() dto: RegisterEmployerDto,
+    @Body() dto: RegisterEmployerRequestDto,
   ): Promise<ApiResponse<{ user: any; tokens: AuthTokens }>> {
     const result = await this.authService.registerEmployer(dto);
     return {
@@ -41,8 +51,11 @@ export class AuthController {
   }
 
   @Post('login')
+  @Throttle(AUTH_THROTTLE)
   @HttpCode(HttpStatus.OK)
-  async login(@Body() dto: LoginDto): Promise<ApiResponse<{ user: any; tokens: AuthTokens }>> {
+  async login(
+    @Body() dto: LoginRequestDto,
+  ): Promise<ApiResponse<{ user: any; tokens: AuthTokens }>> {
     const result = await this.authService.login(dto);
     return {
       success: true,
@@ -54,10 +67,8 @@ export class AuthController {
 
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
-  async refresh(
-    @Body('refreshToken') refreshToken: string,
-  ): Promise<ApiResponse<AuthTokens>> {
-    const tokens = await this.authService.refreshToken(refreshToken);
+  async refresh(@Body() dto: RefreshTokenRequestDto): Promise<ApiResponse<AuthTokens>> {
+    const tokens = await this.authService.refreshToken(dto.refreshToken);
     return {
       success: true,
       data: tokens,
@@ -66,8 +77,9 @@ export class AuthController {
   }
 
   @Post('forgot-password')
+  @Throttle(AUTH_THROTTLE)
   @HttpCode(HttpStatus.OK)
-  async forgotPassword(@Body() dto: ForgotPasswordDto): Promise<ApiResponse<any>> {
+  async forgotPassword(@Body() dto: ForgotPasswordRequestDto): Promise<ApiResponse<any>> {
     const result = await this.authService.forgotPassword(dto);
     return {
       success: true,
@@ -78,8 +90,9 @@ export class AuthController {
   }
 
   @Post('reset-password')
+  @Throttle(AUTH_THROTTLE)
   @HttpCode(HttpStatus.OK)
-  async resetPassword(@Body() dto: ResetPasswordDto): Promise<ApiResponse<any>> {
+  async resetPassword(@Body() dto: ResetPasswordRequestDto): Promise<ApiResponse<any>> {
     const result = await this.authService.resetPassword(dto);
     return {
       success: true,
