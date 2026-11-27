@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import api from '../../api/client';
-import { PublicPortfolio, SkillBadge, BadgeTier } from '@skillverify/shared';
+import { PublicPortfolio, BadgeTier } from '@skillverify/shared';
 import {
   ShieldCheck,
   Award,
@@ -13,11 +13,12 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { NeoBadge } from '../../components/ui/NeoBadge';
-import { NeoCard } from '../../components/ui/NeoCard';
 import { DecorativeSparkle } from '../../components/ui/DecorativeSparkle';
+import { useToast } from '../../context/ToastContext';
 
 export const PublicPortfolioPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
+  const toast = useToast();
   const [portfolio, setPortfolio] = useState<PublicPortfolio | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -44,32 +45,33 @@ export const PublicPortfolioPage: React.FC = () => {
     }
   };
 
-  const copyVerifyCode = (code: string) => {
-    navigator.clipboard.writeText(code);
-    setCopiedCode(code);
-    setTimeout(() => setCopiedCode(null), 2500);
+  const copyVerifyCode = async (code: string) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedCode(code);
+      setTimeout(() => setCopiedCode(null), 2500);
+    } catch {
+      toast.error('Clipboard permission denied. Copy the verification code manually.');
+    }
   };
 
   const getTierStyles = (tier: BadgeTier) => {
     switch (tier) {
       case BadgeTier.GOLD:
         return {
-          bg: 'bg-yellow-100',
-          badgeBg: 'bg-black dark:bg-white text-white dark:text-black',
-          accent: 'text-amber-700',
+          bg: 'bg-yellow-100 text-black',
+          badgeBg: 'bg-black text-white',
         };
       case BadgeTier.SILVER:
         return {
-          bg: 'bg-slate-100',
-          badgeBg: 'bg-slate-800 text-white dark:text-black',
-          accent: 'text-slate-700',
+          bg: 'bg-slate-100 text-black',
+          badgeBg: 'bg-slate-800 text-white',
         };
       case BadgeTier.BRONZE:
       default:
         return {
-          bg: 'bg-amber-50',
-          badgeBg: 'bg-amber-800 text-white dark:text-black',
-          accent: 'text-amber-800',
+          bg: 'bg-amber-50 text-black',
+          badgeBg: 'bg-amber-800 text-white',
         };
     }
   };
@@ -99,7 +101,7 @@ export const PublicPortfolioPage: React.FC = () => {
           <div className="pt-2">
             <Link
               to="/"
-              className="inline-flex items-center justify-center px-5 py-2.5 rounded-base bg-main border-2 border-black dark:border-white text-black dark:text-white font-black text-xs shadow-neo-sm hover:translate-x-[1px] hover:translate-y-[1px] transition"
+              className="inline-flex items-center justify-center px-5 py-2.5 rounded-base bg-main border-2 border-black text-black font-black text-xs shadow-neo-sm hover:translate-x-[1px] hover:translate-y-[1px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
             >
               Return to SkillVerify Home
             </Link>
@@ -127,33 +129,33 @@ export const PublicPortfolioPage: React.FC = () => {
                 {portfolio.fullName}
               </h1>
               {portfolio.headline && (
-                <p className="text-base text-black dark:text-white/80 font-bold">{portfolio.headline}</p>
+                <p className="text-base text-black/80 dark:text-white/80 font-bold">{portfolio.headline}</p>
               )}
             </div>
 
             <div className="flex flex-col items-start sm:items-end gap-1">
-              <span className="text-[10px] font-black uppercase tracking-wider text-black dark:text-white/50">
+              <span className="text-[10px] font-black uppercase tracking-wider text-black/60 dark:text-white/60">
                 Integrity Standard
               </span>
-              <div className="flex items-center gap-1.5 text-xs font-black text-black dark:text-white bg-yellow-100 px-3 py-1.5 rounded-base border-2 border-black dark:border-white shadow-neo-sm">
-                <Sparkles className="w-3.5 h-3.5 text-black dark:text-white" />
+              <div className="flex items-center gap-1.5 text-xs font-black text-black bg-yellow-100 px-3 py-1.5 rounded-base border-2 border-black shadow-neo-sm">
+                <Sparkles className="w-3.5 h-3.5 text-black" />
                 <span>Anti-Cheat Validated</span>
               </div>
             </div>
           </div>
 
           {/* Privacy Notice RULE-023 */}
-          <div className="mt-8 pt-6 border-t-2 border-dashed border-black dark:border-white/20 flex items-start gap-3 bg-yellow-50 p-4 rounded-base border-2 border-black dark:border-white shadow-neo-sm">
-            <Lock className="w-5 h-5 text-black dark:text-white shrink-0 mt-0.5 stroke-[2.5px]" />
-            <p className="text-xs font-bold text-black dark:text-white/80 leading-relaxed">
-              <strong className="text-black dark:text-white font-black">Privacy Protected (RULE-023):</strong> In strict compliance with SkillVerify Constitutional Mandate <code>RULE-023</code>, private applicant contact details (email, phone number) are hidden. All skill scores and badges shown are verified server-side.
+          <div className="mt-8 pt-6 border-t-2 border-dashed border-black/20 dark:border-white/20 flex items-start gap-3 bg-yellow-50 text-black p-4 rounded-base border-2 border-black shadow-neo-sm">
+            <Lock className="w-5 h-5 text-black shrink-0 mt-0.5 stroke-[2.5px]" />
+            <p className="text-xs font-bold text-black/85 leading-relaxed">
+              <strong className="text-black font-black">Privacy Protected (RULE-023):</strong> In strict compliance with SkillVerify Constitutional Mandate <code>RULE-023</code>, private applicant contact details (email, phone number) are hidden. All skill scores and badges shown are verified server-side.
             </p>
           </div>
         </div>
 
         {/* Verified Skill Badges */}
         <div className="bg-white dark:bg-zinc-900 rounded-base border-4 border-black dark:border-white shadow-neo-lg p-6 sm:p-8 space-y-6 text-black dark:text-white">
-          <div className="flex items-center justify-between pb-4 border-b-2 border-dashed border-black dark:border-white/20">
+          <div className="flex items-center justify-between pb-4 border-b-2 border-dashed border-black/20 dark:border-white/20">
             <div className="flex items-center gap-2">
               <Award className="w-6 h-6 text-black dark:text-white stroke-[2.5px]" />
               <h2 className="text-xl font-black text-black dark:text-white">Cryptographic Skill Badges</h2>
@@ -164,7 +166,7 @@ export const PublicPortfolioPage: React.FC = () => {
           </div>
 
           {portfolio.badges.length === 0 ? (
-            <p className="text-sm font-bold text-black dark:text-white/50 italic py-4">
+            <p className="text-sm font-bold text-black/60 dark:text-white/60 italic py-4">
               No skill badges issued yet. Badges are cryptographically generated upon passing rigorous assessments.
             </p>
           ) : (
@@ -174,36 +176,36 @@ export const PublicPortfolioPage: React.FC = () => {
                 return (
                   <div
                     key={b._id}
-                    className={`rounded-base border-3 border-black dark:border-white p-5 ${style.bg} shadow-neo flex flex-col justify-between space-y-4`}
+                    className={`rounded-base border-3 border-black p-5 ${style.bg} shadow-neo flex flex-col justify-between space-y-4`}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="space-y-1">
                         <span
-                          className={`inline-block px-2.5 py-0.5 rounded-sm text-[10px] font-black uppercase tracking-wide border border-black dark:border-white ${style.badgeBg}`}
+                          className={`inline-block px-2.5 py-0.5 rounded-sm text-[10px] font-black uppercase tracking-wide border border-black ${style.badgeBg}`}
                         >
                           {b.tier} Tier
                         </span>
-                        <h3 className="text-lg font-black text-black dark:text-white">{b.skill}</h3>
-                        <p className="text-xs font-bold text-black dark:text-white/70">
+                        <h3 className="text-lg font-black text-black">{b.skill}</h3>
+                        <p className="text-xs font-bold text-black/75">
                           {b.jobTitle} • {b.companyName}
                         </p>
                       </div>
                       <div className="text-right">
-                        <span className="text-3xl font-black text-black dark:text-white">{b.score}%</span>
-                        <span className="block text-[10px] text-black dark:text-white/60 uppercase font-black">
+                        <span className="text-3xl font-black text-black">{b.score}%</span>
+                        <span className="block text-[10px] text-black/70 uppercase font-black">
                           Score
                         </span>
                       </div>
                     </div>
 
-                    <div className="pt-3 border-t-2 border-black dark:border-white/20 flex items-center justify-between gap-2">
-                      <div className="font-mono text-xs font-black text-black dark:text-white truncate">
+                    <div className="pt-3 border-t-2 border-black/20 flex items-center justify-between gap-2">
+                      <div className="font-mono text-xs font-black text-black truncate">
                         Code: {b.verifyCode}
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         <Link
                           to={`/verify?code=${encodeURIComponent(b.verifyCode)}`}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm text-xs font-black bg-main border-2 border-black text-black shadow-neo-sm hover:translate-x-[1px] hover:translate-y-[1px] transition"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm text-xs font-black bg-main border-2 border-black text-black shadow-neo-sm hover:translate-x-[1px] hover:translate-y-[1px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
                         >
                           <ShieldCheck className="w-3.5 h-3.5 stroke-[2.5px]" />
                           <span>Verify</span>
@@ -211,7 +213,7 @@ export const PublicPortfolioPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => copyVerifyCode(b.verifyCode)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm text-xs font-black bg-white dark:bg-zinc-900 border-2 border-black dark:border-white text-black dark:text-white shadow-neo-sm hover:translate-x-[1px] hover:translate-y-[1px] transition"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm text-xs font-black bg-white border-2 border-black text-black shadow-neo-sm hover:translate-x-[1px] hover:translate-y-[1px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
                         >
                           {copiedCode === b.verifyCode ? (
                             <>
@@ -236,7 +238,7 @@ export const PublicPortfolioPage: React.FC = () => {
 
         {/* Verified Assessment Scores */}
         <div className="bg-white dark:bg-zinc-900 rounded-base border-4 border-black dark:border-white shadow-neo-lg p-6 sm:p-8 space-y-6 text-black dark:text-white">
-          <div className="flex items-center justify-between pb-4 border-b-2 border-dashed border-black dark:border-white/20">
+          <div className="flex items-center justify-between pb-4 border-b-2 border-dashed border-black/20 dark:border-white/20">
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-6 h-6 text-black dark:text-white stroke-[2.5px]" />
               <h2 className="text-xl font-black text-black dark:text-white">Passed Assessment Records</h2>
@@ -247,22 +249,22 @@ export const PublicPortfolioPage: React.FC = () => {
           </div>
 
           {portfolio.verifiedScores.length === 0 ? (
-            <p className="text-sm font-bold text-black dark:text-white/50 italic py-4">No passed assessment records yet.</p>
+            <p className="text-sm font-bold text-black/60 dark:text-white/60 italic py-4">No passed assessment records yet.</p>
           ) : (
             <div className="space-y-3">
               {portfolio.verifiedScores.map((score, idx) => (
                 <div
                   key={idx}
-                  className="flex items-center justify-between p-4 rounded-base bg-yellow-50/60 border-2 border-black dark:border-white shadow-neo-sm hover:translate-x-0.5 transition"
+                  className="flex flex-wrap items-center justify-between gap-2 p-4 rounded-base bg-yellow-50 dark:bg-zinc-800 border-2 border-black dark:border-white shadow-neo-sm hover:translate-x-0.5 transition"
                 >
                   <div className="space-y-0.5">
                     <h4 className="text-sm font-black text-black dark:text-white">{score.jobTitle}</h4>
-                    <p className="text-xs font-bold text-black dark:text-white/60">
+                    <p className="text-xs font-bold text-black/70 dark:text-white/75">
                       {score.companyName} • Certified on {new Date(score.passedAt).toLocaleDateString()}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className="inline-flex items-center px-3 py-1 rounded-sm bg-success-mint text-black dark:text-white border border-black dark:border-white text-xs font-black shadow-neo-sm">
+                    <span className="inline-flex items-center px-3 py-1 rounded-sm bg-success-mint text-black border border-black text-xs font-black shadow-neo-sm">
                       {score.score}% Passed
                     </span>
                   </div>
@@ -275,12 +277,12 @@ export const PublicPortfolioPage: React.FC = () => {
         {/* Skills List */}
         {portfolio.skills && portfolio.skills.length > 0 && (
           <div className="bg-white dark:bg-zinc-900 rounded-base border-4 border-black dark:border-white shadow-neo-lg p-6 sm:p-8 space-y-4 text-black dark:text-white">
-            <h2 className="text-xl font-black text-black dark:text-white">Candidate Expertise & Skills</h2>
+            <h2 className="text-xl font-black text-black dark:text-white">Candidate Expertise &amp; Skills</h2>
             <div className="flex flex-wrap gap-2 pt-2">
               {portfolio.skills.map((skill, idx) => (
                 <span
                   key={idx}
-                  className="px-3.5 py-1.5 rounded-sm bg-yellow-200 border-2 border-black dark:border-white text-black dark:text-white text-xs font-black shadow-neo-sm"
+                  className="px-3.5 py-1.5 rounded-sm bg-yellow-200 border-2 border-black text-black text-xs font-black shadow-neo-sm"
                 >
                   {skill}
                 </span>

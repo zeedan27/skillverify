@@ -9,37 +9,42 @@ import { BeforeAfterSlider } from '../components/ui/BeforeAfterSlider';
 import { BranchingDiagram } from '../components/ui/BranchingDiagram';
 import { DecorativeSparkle } from '../components/ui/DecorativeSparkle';
 
-export const LandingPage: React.FC = () => {
-  const faqItems: NeoAccordionItem[] = [
-    {
-      id: 'faq-1',
-      question: 'How does SkillVerify ensure assessment integrity?',
-      answer: 'SkillVerify enforces timed assessment sessions with server-side countdown verification (plus a 15-second network grace window) and logs tab switches, window blurs, and fullscreen exits to maintain transparent candidate audit trails.',
-    },
-    {
-      id: 'faq-2',
-      question: 'What happens if an applicant fails the first quiz attempt?',
-      answer: 'Unlike traditional one-and-done filters, candidates who do not achieve passing score enter a curated Grooming Track. Completing checkpoint modules unlocks their second and final attempt.',
-    },
-    {
-      id: 'faq-3',
-      question: 'Can employers customize quiz questions and passing thresholds?',
-      answer: 'Yes. Employers can define question pools (10 to 40 questions), randomize delivered subsets (10 to 20 questions), set passing scores between 50% and 100%, and even generate verified question drafts with AI assistance.',
-    },
-    {
-      id: 'faq-4',
-      question: 'How do Skill Badges and public verification work?',
-      answer: 'Passing candidates receive a digital Skill Badge (Bronze, Silver, or Gold) backed by a 12-character cryptographic verify code. Anyone can inspect valid credentials at /verify/:slug without exposing candidate contact details.',
-    },
-    {
-      id: 'faq-5',
-      question: 'Are CVs generated automatically or manually uploaded?',
-      answer: 'In SkillVerify, CVs are never manually uploaded PDF files that can be inflated with fake claims. They are dynamically generated from verified profile data and authenticated quiz scores.',
-    },
-  ];
+const FAQ_ITEMS: NeoAccordionItem[] = [
+  {
+    id: 'faq-1',
+    question: 'How does SkillVerify ensure assessment integrity?',
+    answer:
+      'SkillVerify enforces timed assessment sessions with server-side countdown verification (plus a 15-second network grace window) and logs tab switches, window blurs, and fullscreen exits to maintain transparent candidate audit trails.',
+  },
+  {
+    id: 'faq-2',
+    question: 'What happens if an applicant fails the first quiz attempt?',
+    answer:
+      'Unlike traditional one-and-done filters, candidates who do not achieve passing score enter a curated Grooming Track. Completing checkpoint modules unlocks their second and final attempt.',
+  },
+  {
+    id: 'faq-3',
+    question: 'Can employers customize quiz questions and passing thresholds?',
+    answer:
+      'Yes. Employers can define question pools (10 to 40 questions), randomize delivered subsets (10 to 20 questions), set passing scores between 50% and 100%, and even generate verified question drafts with AI assistance.',
+  },
+  {
+    id: 'faq-4',
+    question: 'How do Skill Badges and public verification work?',
+    answer:
+      'Passing candidates receive a digital Skill Badge (Bronze, Silver, or Gold) backed by a 12-character cryptographic verify code. Anyone can inspect valid credentials at /verify or /verify/:slug without exposing candidate contact details.',
+  },
+  {
+    id: 'faq-5',
+    question: 'Are CVs generated automatically or manually uploaded?',
+    answer:
+      'In SkillVerify, CVs are never manually uploaded PDF files that can be inflated with fake claims. They are dynamically generated from verified profile data and authenticated quiz scores.',
+  },
+];
 
+export const LandingPage: React.FC = () => {
   return (
-    <div className="flex flex-col min-h-screen bg-canvas dark:bg-zinc-950 selection:bg-main selection:text-black dark:text-white">
+    <div className="flex flex-col min-h-screen bg-canvas dark:bg-zinc-950 text-black dark:text-white selection:bg-main selection:text-black">
       {/* ─────────────────────────────────────────────────────────────
           HERO SECTION (Yellow-tinted with graph paper pattern)
       ───────────────────────────────────────────────────────────── */}
@@ -72,16 +77,16 @@ export const LandingPage: React.FC = () => {
               </h1>
 
               {/* Subtitle */}
-              <p className="text-base sm:text-lg md:text-xl font-bold text-black dark:text-white/75 max-w-xl leading-relaxed mb-6">
+              <p className="text-base sm:text-lg md:text-xl font-bold text-black/80 dark:text-white/85 max-w-xl leading-relaxed mb-6">
                 SkillVerify proctors timed technical assessments, unlocks structured grooming courses for retries, and generates tamper-proof credentials directly for top tech teams.
               </p>
 
               {/* Checklist bullets */}
-              <div className="flex items-center gap-2 font-black text-xs sm:text-sm text-black dark:text-white mb-6 bg-white dark:bg-zinc-900/70 border-2 border-black dark:border-white px-3.5 py-1.5 rounded-full shadow-neo-sm">
-                <div className="size-4 bg-success-mint rounded-full border border-black dark:border-white flex items-center justify-center">
+              <div className="flex items-center gap-2 font-black text-xs sm:text-sm text-black dark:text-white mb-6 bg-white dark:bg-zinc-900 border-2 border-black dark:border-white px-3.5 py-1.5 rounded-full shadow-neo-sm">
+                <div className="size-4 bg-success-mint text-black rounded-full border border-black flex items-center justify-center shrink-0">
                   <Check className="size-3 stroke-[3px]" />
                 </div>
-                <span>Server-enforced timers & integrity monitoring included</span>
+                <span>Server-enforced timers &amp; integrity monitoring included</span>
               </div>
 
               {/* CTA Buttons */}
@@ -107,16 +112,16 @@ export const LandingPage: React.FC = () => {
               {/* Social Proof */}
               <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
                 <div className="flex -space-x-2.5">
-                  <div className="size-9 rounded-full border-2 border-black dark:border-white bg-yellow-200 flex items-center justify-center font-black text-xs">
+                  <div className="size-9 rounded-full border-2 border-black dark:border-white bg-yellow-200 text-black flex items-center justify-center font-black text-xs">
                     JD
                   </div>
-                  <div className="size-9 rounded-full border-2 border-black dark:border-white bg-green-200 flex items-center justify-center font-black text-xs">
+                  <div className="size-9 rounded-full border-2 border-black dark:border-white bg-green-200 text-black flex items-center justify-center font-black text-xs">
                     SK
                   </div>
-                  <div className="size-9 rounded-full border-2 border-black dark:border-white bg-blue-200 flex items-center justify-center font-black text-xs">
+                  <div className="size-9 rounded-full border-2 border-black dark:border-white bg-blue-200 text-black flex items-center justify-center font-black text-xs">
                     AL
                   </div>
-                  <div className="size-9 rounded-full border-2 border-black dark:border-white bg-purple-200 flex items-center justify-center font-black text-xs">
+                  <div className="size-9 rounded-full border-2 border-black dark:border-white bg-purple-200 text-black flex items-center justify-center font-black text-xs">
                     RM
                   </div>
                 </div>
@@ -126,8 +131,8 @@ export const LandingPage: React.FC = () => {
                       <Star key={i} className="size-4 fill-current stroke-black stroke-1" />
                     ))}
                   </div>
-                  <p className="text-xs font-bold text-black dark:text-white/70">
-                    <strong className="text-black dark:text-white font-black">500+ candidates</strong> evaluated & hired
+                  <p className="text-xs font-bold text-black/75 dark:text-white/80">
+                    <strong className="text-black dark:text-white font-black">500+ candidates</strong> evaluated &amp; hired
                   </p>
                 </div>
               </div>
@@ -139,66 +144,66 @@ export const LandingPage: React.FC = () => {
                 beforeLabel="Unverified CV"
                 afterLabel="SkillVerify Validated"
                 beforeContent={
-                  <div className="w-full h-full bg-red-100 p-6 flex flex-col justify-between border-r-2 border-black dark:border-white">
+                  <div className="w-full h-full bg-red-100 text-black p-6 flex flex-col justify-between border-r-2 border-black">
                     <div>
-                      <div className="flex items-center gap-2 text-alert-red font-black text-sm mb-2">
+                      <div className="flex items-center gap-2 text-red-700 font-black text-sm mb-2">
                         <ShieldAlert className="size-5" />
                         <span>Self-Claimed Resume</span>
                       </div>
-                      <h4 className="text-xl font-black text-black dark:text-white">John Doe</h4>
-                      <p className="text-xs font-bold text-black dark:text-white/60 mb-4">"Full Stack Ninja & AI Guru"</p>
+                      <h4 className="text-xl font-black text-black">John Doe</h4>
+                      <p className="text-xs font-bold text-black/70 mb-4">"Full Stack Ninja &amp; AI Guru"</p>
                       
-                      <div className="space-y-2 text-xs font-bold text-black dark:text-white">
-                        <div className="bg-white dark:bg-zinc-900 p-2 rounded border border-black dark:border-white">
+                      <div className="space-y-2 text-xs font-bold text-black">
+                        <div className="bg-white text-black p-2 rounded border border-black">
                           ❌ 5+ years React (Actually 2 months)
                         </div>
-                        <div className="bg-white dark:bg-zinc-900 p-2 rounded border border-black dark:border-white">
+                        <div className="bg-white text-black p-2 rounded border border-black">
                           ❌ No verified test scores
                         </div>
-                        <div className="bg-white dark:bg-zinc-900 p-2 rounded border border-black dark:border-white">
+                        <div className="bg-white text-black p-2 rounded border border-black">
                           ⚠️ Solved take-home via copy-paste
                         </div>
                       </div>
                     </div>
 
-                    <div className="bg-red-200 border-2 border-black dark:border-white p-2 text-center text-xs font-black text-alert-red rounded">
+                    <div className="bg-red-200 border-2 border-black p-2 text-center text-xs font-black text-red-950 rounded">
                       High Hiring Risk
                     </div>
                   </div>
                 }
                 afterContent={
-                  <div className="w-full h-full bg-green-50 p-6 flex flex-col justify-between">
+                  <div className="w-full h-full bg-green-50 text-black p-6 flex flex-col justify-between">
                     <div>
-                      <div className="flex items-center gap-2 text-green-700 font-black text-sm mb-2">
+                      <div className="flex items-center gap-2 text-green-800 font-black text-sm mb-2">
                         <Award className="size-5" />
                         <span>SkillVerify Authenticated</span>
                       </div>
-                      <h4 className="text-xl font-black text-black dark:text-white">John Doe</h4>
+                      <h4 className="text-xl font-black text-black">John Doe</h4>
                       <p className="text-xs font-bold text-green-800 mb-4">Gold Tier Verified Developer</p>
                       
-                      <div className="space-y-2 text-xs font-bold text-black dark:text-white">
-                        <div className="bg-white dark:bg-zinc-900 p-2 rounded border-2 border-black dark:border-white flex justify-between items-center">
-                          <span>TypeScript & NestJS</span>
-                          <span className="font-black text-green-600">Score: 92%</span>
+                      <div className="space-y-2 text-xs font-bold text-black">
+                        <div className="bg-white text-black p-2 rounded border-2 border-black flex justify-between items-center">
+                          <span>TypeScript &amp; NestJS</span>
+                          <span className="font-black text-green-700">Score: 92%</span>
                         </div>
-                        <div className="bg-white dark:bg-zinc-900 p-2 rounded border-2 border-black dark:border-white flex justify-between items-center">
+                        <div className="bg-white text-black p-2 rounded border-2 border-black flex justify-between items-center">
                           <span>Exam Integrity</span>
-                          <span className="font-black text-black dark:text-white">0 Tab Switches</span>
+                          <span className="font-black text-black">0 Tab Switches</span>
                         </div>
-                        <div className="bg-white dark:bg-zinc-900 p-2 rounded border-2 border-black dark:border-white flex justify-between items-center">
+                        <div className="bg-white text-black p-2 rounded border-2 border-black flex justify-between items-center">
                           <span>Verify Code</span>
-                          <span className="font-mono text-purple-700 font-black">#SKV-9482-GOLD</span>
+                          <span className="font-mono text-purple-800 font-black">#SKV-9482-GOLD</span>
                         </div>
                       </div>
                     </div>
 
-                    <div className="bg-success-mint border-2 border-black dark:border-white p-2 text-center text-xs font-black text-black dark:text-white rounded">
+                    <div className="bg-success-mint border-2 border-black p-2 text-center text-xs font-black text-black rounded">
                       Production Ready • Instant Interview
                     </div>
                   </div>
                 }
               />
-              <p className="mt-3 text-center text-xs sm:text-sm font-bold text-black dark:text-white/60">
+              <p className="mt-3 text-center text-xs sm:text-sm font-bold text-black/70 dark:text-white/75">
                 Drag the slider to compare unverified claims vs. validated data.
               </p>
             </div>
@@ -217,17 +222,17 @@ export const LandingPage: React.FC = () => {
 
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-black dark:text-white leading-tight mb-4">
             Test Like an Architect, <br className="hidden sm:block" />
-            <span className="bg-main px-3 py-0.5 border-2 border-black dark:border-white inline-block shadow-neo-sm transform -rotate-1">
+            <span className="bg-main text-black px-3 py-0.5 border-2 border-black inline-block shadow-neo-sm transform -rotate-1">
               Before You Interview
             </span>
           </h2>
-          <p className="text-base sm:text-lg font-bold text-black dark:text-white/75 max-w-2xl mx-auto mb-10 leading-relaxed">
+          <p className="text-base sm:text-lg font-bold text-black/75 dark:text-white/80 max-w-2xl mx-auto mb-10 leading-relaxed">
             Eliminate hours of manual resume screening with structured, proctored assessments tied directly to your job circulars.
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl mx-auto text-left">
             <div className="flex items-start gap-3 rounded-base border-2 border-black dark:border-white bg-white dark:bg-zinc-900 p-4 font-bold text-black dark:text-white text-sm shadow-neo-sm hover:translate-x-1 transition-transform">
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-black dark:border-white bg-success-mint text-black dark:text-white mt-0.5">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-black bg-success-mint text-black mt-0.5">
                 <Check className="size-4 stroke-[3px]" />
               </span>
               <div>
@@ -237,7 +242,7 @@ export const LandingPage: React.FC = () => {
             </div>
 
             <div className="flex items-start gap-3 rounded-base border-2 border-black dark:border-white bg-white dark:bg-zinc-900 p-4 font-bold text-black dark:text-white text-sm shadow-neo-sm hover:translate-x-1 transition-transform">
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-black dark:border-white bg-success-mint text-black dark:text-white mt-0.5">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-black bg-success-mint text-black mt-0.5">
                 <Check className="size-4 stroke-[3px]" />
               </span>
               <div>
@@ -247,17 +252,17 @@ export const LandingPage: React.FC = () => {
             </div>
 
             <div className="flex items-start gap-3 rounded-base border-2 border-black dark:border-white bg-white dark:bg-zinc-900 p-4 font-bold text-black dark:text-white text-sm shadow-neo-sm hover:translate-x-1 transition-transform">
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-black dark:border-white bg-success-mint text-black dark:text-white mt-0.5">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-black bg-success-mint text-black mt-0.5">
                 <Check className="size-4 stroke-[3px]" />
               </span>
               <div>
-                <strong className="block text-black dark:text-white font-black text-base">Grooming & Retries</strong>
+                <strong className="block text-black dark:text-white font-black text-base">Grooming &amp; Retries</strong>
                 Unlocks a second attempt only after candidates complete interactive learning modules.
               </div>
             </div>
 
             <div className="flex items-start gap-3 rounded-base border-2 border-black dark:border-white bg-white dark:bg-zinc-900 p-4 font-bold text-black dark:text-white text-sm shadow-neo-sm hover:translate-x-1 transition-transform">
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-black dark:border-white bg-success-mint text-black dark:text-white mt-0.5">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-black bg-success-mint text-black mt-0.5">
                 <Check className="size-4 stroke-[3px]" />
               </span>
               <div>
@@ -278,7 +283,7 @@ export const LandingPage: React.FC = () => {
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-black dark:text-white leading-tight mb-3">
               Two Paths in Tech Hiring
             </h2>
-            <p className="text-base sm:text-lg font-bold text-black dark:text-white/70">
+            <p className="text-base sm:text-lg font-bold text-black/75 dark:text-white/80">
               Why leading employers replace resume screening with SkillVerify.
             </p>
           </div>
@@ -290,62 +295,62 @@ export const LandingPage: React.FC = () => {
       {/* ─────────────────────────────────────────────────────────────
           SECTION 4: PROBLEM TO FIX (3 Step Cards)
       ───────────────────────────────────────────────────────────── */}
-      <section className="bg-main/15 border-b-4 border-black dark:border-white py-16 px-4">
+      <section className="bg-main/15 dark:bg-zinc-900/60 border-b-4 border-black dark:border-white py-16 px-4">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-12">
             <h2 className="text-3xl sm:text-4xl font-black text-black dark:text-white mb-3">
               It's Not a Talent Problem
             </h2>
-            <div className="inline-block bg-main px-4 py-1.5 border-2 border-black dark:border-white shadow-neo-sm -rotate-1">
-              <span className="text-lg sm:text-xl font-black text-black dark:text-white">It's a verification problem</span>
+            <div className="inline-block bg-main text-black px-4 py-1.5 border-2 border-black shadow-neo-sm -rotate-1">
+              <span className="text-lg sm:text-xl font-black text-black">It's a verification problem</span>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {/* Step 1 */}
             <NeoCard variant="stacked-red" padding="md">
-              <div className="flex items-center gap-3 mb-4 pb-3 border-b-2 border-dashed border-black dark:border-white/20">
-                <div className="size-10 bg-alert-red rounded-full border-2 border-black dark:border-white flex items-center justify-center text-white dark:text-black font-black text-sm">
+              <div className="flex items-center gap-3 mb-4 pb-3 border-b-2 border-dashed border-black/20 dark:border-white/20">
+                <div className="size-10 bg-alert-red rounded-full border-2 border-black flex items-center justify-center text-white font-black text-sm">
                   1
                 </div>
                 <div>
-                  <p className="text-xs font-black uppercase text-alert-red">The Problem</p>
+                  <p className="text-xs font-black uppercase text-red-600 dark:text-red-400">The Problem</p>
                   <h4 className="font-black text-lg text-black dark:text-white">Resume Inflation</h4>
                 </div>
               </div>
-              <p className="text-sm font-bold text-black dark:text-white/80 leading-relaxed">
+              <p className="text-sm font-bold text-black/80 dark:text-white/80 leading-relaxed">
                 Candidates paste AI-generated cover letters and keywords. You can't tell who actually wrote the code until the 4th interview round.
               </p>
             </NeoCard>
 
             {/* Step 2 */}
             <NeoCard variant="stacked-yellow" padding="md">
-              <div className="flex items-center gap-3 mb-4 pb-3 border-b-2 border-dashed border-black dark:border-white/20">
-                <div className="size-10 bg-amber-400 rounded-full border-2 border-black dark:border-white flex items-center justify-center text-black dark:text-white font-black text-sm">
+              <div className="flex items-center gap-3 mb-4 pb-3 border-b-2 border-dashed border-black/20 dark:border-white/20">
+                <div className="size-10 bg-amber-400 rounded-full border-2 border-black flex items-center justify-center text-black font-black text-sm">
                   2
                 </div>
                 <div>
-                  <p className="text-xs font-black uppercase text-amber-800">The Flaw</p>
+                  <p className="text-xs font-black uppercase text-amber-800 dark:text-amber-300">The Flaw</p>
                   <h4 className="font-black text-lg text-black dark:text-white">Broken Take-Homes</h4>
                 </div>
               </div>
-              <p className="text-sm font-bold text-black dark:text-white/80 leading-relaxed">
+              <p className="text-sm font-bold text-black/80 dark:text-white/80 leading-relaxed">
                 Take-home projects are solved by generative AI in 10 minutes or abandoned by busy senior engineers who refuse unpaid labor.
               </p>
             </NeoCard>
 
             {/* Step 3 */}
             <NeoCard variant="stacked-green" padding="md">
-              <div className="flex items-center gap-3 mb-4 pb-3 border-b-2 border-dashed border-black dark:border-white/20">
-                <div className="size-10 bg-success-mint rounded-full border-2 border-black dark:border-white flex items-center justify-center text-black dark:text-white font-black text-sm">
+              <div className="flex items-center gap-3 mb-4 pb-3 border-b-2 border-dashed border-black/20 dark:border-white/20">
+                <div className="size-10 bg-success-mint rounded-full border-2 border-black flex items-center justify-center text-black font-black text-sm">
                   3
                 </div>
                 <div>
-                  <p className="text-xs font-black uppercase text-green-800">The Fix</p>
+                  <p className="text-xs font-black uppercase text-green-800 dark:text-green-400">The Fix</p>
                   <h4 className="font-black text-lg text-black dark:text-white">Proctored Proof</h4>
                 </div>
               </div>
-              <p className="text-sm font-bold text-black dark:text-white/80 leading-relaxed">
+              <p className="text-sm font-bold text-black/80 dark:text-white/80 leading-relaxed">
                 SkillVerify's 15-minute proctored tests evaluate foundational mental models and problem-solving, creating a real leaderboard of top candidates.
               </p>
             </NeoCard>
@@ -362,7 +367,7 @@ export const LandingPage: React.FC = () => {
 
         <div className="max-w-3xl mx-auto">
           <NeoCard borderWidth="4" shadowSize="lg" className="text-center p-8 md:p-12 relative">
-            <div className="inline-block bg-main border-2 border-black dark:border-white px-3 py-1 rounded-sm shadow-neo-sm -rotate-2 font-black text-xs uppercase mb-6">
+            <div className="inline-block bg-main text-black border-2 border-black px-3 py-1 rounded-sm shadow-neo-sm -rotate-2 font-black text-xs uppercase mb-6">
               Verified Candidate Review
             </div>
 
@@ -371,12 +376,12 @@ export const LandingPage: React.FC = () => {
             </blockquote>
 
             <div className="flex items-center justify-center gap-4">
-              <div className="size-12 rounded-full border-2 border-black dark:border-white bg-blue-200 flex items-center justify-center font-black text-base">
+              <div className="size-12 rounded-full border-2 border-black bg-blue-200 text-black flex items-center justify-center font-black text-base">
                 PK
               </div>
               <div className="text-left">
                 <p className="font-black text-base text-black dark:text-white">Paolo K.</p>
-                <p className="text-xs font-bold text-black dark:text-white/60">Hired as Full-Stack Engineer • Gold Badge</p>
+                <p className="text-xs font-bold text-black/70 dark:text-white/75">Hired as Full-Stack Engineer • Gold Badge</p>
               </div>
             </div>
           </NeoCard>
@@ -391,23 +396,23 @@ export const LandingPage: React.FC = () => {
           <div className="text-center mb-10">
             <h2 className="text-3xl sm:text-4xl font-black text-black dark:text-white mb-3">
               Frequently Asked{' '}
-              <span className="bg-main px-2 py-0.5 border-2 border-black dark:border-white inline-block shadow-neo-sm -rotate-1">
+              <span className="bg-main text-black px-2 py-0.5 border-2 border-black inline-block shadow-neo-sm -rotate-1">
                 Questions
               </span>
             </h2>
-            <p className="text-base font-bold text-black dark:text-white/70">
+            <p className="text-base font-bold text-black/75 dark:text-white/80">
               Everything you need to know about SkillVerify's verification pipeline.
             </p>
           </div>
 
-          <NeoAccordion items={faqItems} defaultOpenId="faq-1" />
+          <NeoAccordion items={FAQ_ITEMS} defaultOpenId="faq-1" />
         </div>
       </section>
 
       {/* ─────────────────────────────────────────────────────────────
           SECTION 7: FINAL CALL TO ACTION
       ───────────────────────────────────────────────────────────── */}
-      <section className="bg-pink-200 py-16 md:py-20 px-4">
+      <section className="bg-pink-200 dark:bg-pink-950/40 py-16 md:py-20 px-4">
         <div className="max-w-4xl mx-auto bg-white dark:bg-zinc-900 border-4 border-black dark:border-white p-8 md:p-12 rounded-base shadow-neo-xl text-center">
           <NeoBadge variant="black" slanted="-rotate-1" size="sm" className="mb-4">
             Zero-Guesswork Hiring
@@ -415,12 +420,12 @@ export const LandingPage: React.FC = () => {
 
           <h2 className="text-3xl sm:text-5xl font-black text-black dark:text-white leading-tight mb-4">
             Stop Guessing. <br />
-            <span className="bg-success-mint px-3 py-1 border-2 border-black dark:border-white inline-block shadow-neo-sm">
+            <span className="bg-success-mint text-black px-3 py-1 border-2 border-black inline-block shadow-neo-sm">
               Start Verifying.
             </span>
           </h2>
 
-          <p className="text-base sm:text-lg font-bold text-black dark:text-white/75 max-w-xl mx-auto mb-8">
+          <p className="text-base sm:text-lg font-bold text-black/80 dark:text-white/80 max-w-xl mx-auto mb-8">
             Join forward-thinking engineering teams and candidates. Take the test or create your first skill-verified job circular in under 5 minutes.
           </p>
 

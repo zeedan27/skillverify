@@ -43,7 +43,7 @@ import { LandingPage } from './pages/LandingPage';
 
 export const App: React.FC = () => {
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
+    <div className="min-h-screen flex flex-col bg-canvas dark:bg-zinc-950 text-black dark:text-white">
       <Navbar />
       <main className="flex-1">
         <Routes>

@@ -50,22 +50,22 @@ export const BranchingDiagram: React.FC = () => {
       <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-12">
         {/* Left Column: Traditional Resumes (The Flawed Way) */}
         <div className="flex flex-col items-center">
-          <div className="w-full max-w-md bg-red-50 border-4 border-black dark:border-white p-6 rounded-base shadow-neo-red">
+          <div className="w-full max-w-md bg-red-50 text-black border-4 border-black p-6 rounded-base shadow-neo-red">
             {/* Header */}
-            <div className="flex items-center gap-3 mb-5 border-b-3 border-black dark:border-white pb-3">
-              <div className="bg-alert-red p-2 rounded-full border-2 border-black dark:border-white text-white dark:text-black shrink-0">
+            <div className="flex items-center gap-3 mb-5 border-b-3 border-black pb-3">
+              <div className="bg-alert-red p-2 rounded-full border-2 border-black text-white shrink-0">
                 <X className="size-5 stroke-[3px]" />
               </div>
               <div>
-                <h4 className="font-black text-lg uppercase tracking-tight text-black dark:text-white">
+                <h4 className="font-black text-lg uppercase tracking-tight text-black">
                   Resume-Only Guesswork
                 </h4>
-                <p className="text-xs font-bold text-alert-red">Unchecked self-reporting</p>
+                <p className="text-xs font-bold text-red-700">Unchecked self-reporting</p>
               </div>
             </div>
 
             {/* Cons list */}
-            <ul className="space-y-3 font-bold text-black dark:text-white text-sm">
+            <ul className="space-y-3 font-bold text-black text-sm">
               <li className="flex gap-2.5 items-start">
                 <FileQuestion className="size-5 text-alert-red shrink-0 mt-0.5" />
                 <span>
@@ -90,42 +90,42 @@ export const BranchingDiagram: React.FC = () => {
           {/* Left Result Pill */}
           <div className="mt-5 bg-white dark:bg-zinc-900 border-3 border-alert-red px-6 py-2.5 rounded-base shadow-neo-sm text-center">
             <p className="font-black text-alert-red uppercase tracking-widest text-xs">Result</p>
-            <p className="font-black text-base text-black dark:text-white">Costly Bad Hire & Wasted Time</p>
+            <p className="font-black text-base text-black dark:text-white">Costly Bad Hire &amp; Wasted Time</p>
           </div>
         </div>
 
         {/* Right Column: SkillVerify (The Right Way) */}
         <div className="flex flex-col items-center">
-          <div className="w-full max-w-md bg-green-50 border-4 border-black dark:border-white p-6 rounded-base shadow-neo-green">
+          <div className="w-full max-w-md bg-green-50 text-black border-4 border-black p-6 rounded-base shadow-neo-green">
             {/* Header */}
-            <div className="flex items-center gap-3 mb-5 border-b-3 border-black dark:border-white pb-3">
-              <div className="bg-success-mint p-2 rounded-full border-2 border-black dark:border-white text-black dark:text-white shrink-0">
+            <div className="flex items-center gap-3 mb-5 border-b-3 border-black pb-3">
+              <div className="bg-success-mint p-2 rounded-full border-2 border-black text-black shrink-0">
                 <Check className="size-5 stroke-[3px]" />
               </div>
               <div>
-                <h4 className="font-black text-lg uppercase tracking-tight text-black dark:text-white">
+                <h4 className="font-black text-lg uppercase tracking-tight text-black">
                   The SkillVerify Way
                 </h4>
-                <p className="text-xs font-bold text-green-700">Verifiable skill assessments</p>
+                <p className="text-xs font-bold text-green-800">Verifiable skill assessments</p>
               </div>
             </div>
 
             {/* Pros list */}
-            <ul className="space-y-3 font-bold text-black dark:text-white text-sm">
+            <ul className="space-y-3 font-bold text-black text-sm">
               <li className="flex gap-2.5 items-start">
-                <ShieldCheck className="size-5 text-green-600 shrink-0 mt-0.5" />
+                <ShieldCheck className="size-5 text-green-700 shrink-0 mt-0.5" />
                 <span>
                   <strong className="font-black">Proctored Quiz Engine:</strong> Server-enforced timers, randomized pools, and anti-cheat blur tracking.
                 </span>
               </li>
               <li className="flex gap-2.5 items-start">
-                <Trophy className="size-5 text-green-600 shrink-0 mt-0.5" />
+                <Trophy className="size-5 text-green-700 shrink-0 mt-0.5" />
                 <span>
-                  <strong className="font-black">Grooming & Retries:</strong> Candidates complete targeted modules to unlock their final attempt.
+                  <strong className="font-black">Grooming &amp; Retries:</strong> Candidates complete targeted modules to unlock their final attempt.
                 </span>
               </li>
               <li className="flex gap-2.5 items-start">
-                <Sparkles className="size-5 text-green-600 shrink-0 mt-0.5" />
+                <Sparkles className="size-5 text-green-700 shrink-0 mt-0.5" />
                 <span>
                   <strong className="font-black">Cryptographic Badge:</strong> 12-character tamper-proof verify codes with verifiable skill rankings.
                 </span>
@@ -134,9 +134,9 @@ export const BranchingDiagram: React.FC = () => {
           </div>
 
           {/* Right Result Pill */}
-          <div className="mt-5 bg-main border-3 border-black dark:border-white px-6 py-2.5 rounded-base shadow-neo text-center">
-            <p className="font-black text-black dark:text-white/60 uppercase tracking-widest text-xs">Result</p>
-            <p className="font-black text-base text-black dark:text-white">Pre-Vetted Top 5% Candidates</p>
+          <div className="mt-5 bg-main text-black border-3 border-black px-6 py-2.5 rounded-base shadow-neo text-center">
+            <p className="font-black text-black/75 uppercase tracking-widest text-xs">Result</p>
+            <p className="font-black text-base text-black">Pre-Vetted Top 5% Candidates</p>
           </div>
         </div>
       </div>

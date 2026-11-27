@@ -29,44 +29,49 @@ export const BeforeAfterSlider: React.FC<BeforeAfterSliderProps> = ({
     setSliderPosition(percentage);
   }, []);
 
-  const handleTouchMove = (e: React.TouchEvent) => {
-    if (!isDragging.current) return;
-    handleMove(e.touches[0].clientX);
+  const handlePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    isDragging.current = true;
+    e.currentTarget.setPointerCapture(e.pointerId);
   };
 
-  const handleMouseMove = (e: React.MouseEvent) => {
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!isDragging.current) return;
     handleMove(e.clientX);
-  };
-
-  const startDragging = () => {
-    isDragging.current = true;
   };
 
   const stopDragging = () => {
     isDragging.current = false;
   };
 
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      setSliderPosition((prev) => Math.max(10, Math.round(prev - 5)));
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      setSliderPosition((prev) => Math.min(90, Math.round(prev + 5)));
+    }
+  };
+
   return (
     <div
       ref={containerRef}
-      onMouseMove={handleMouseMove}
-      onTouchMove={handleTouchMove}
-      onMouseUp={stopDragging}
-      onTouchEnd={stopDragging}
-      onMouseLeave={stopDragging}
+      onPointerMove={handlePointerMove}
+      onPointerUp={stopDragging}
+      onPointerCancel={stopDragging}
+      onLostPointerCapture={stopDragging}
       className={clsx(
         'relative w-full h-[360px] sm:h-[420px] md:h-[460px] overflow-hidden rounded-base border-4 border-black dark:border-white shadow-neo-lg select-none bg-slate-900',
         className
       )}
     >
       {/* Before Pill Label */}
-      <div className="absolute top-3 left-3 z-30 bg-alert-red text-white dark:text-black text-xs sm:text-sm font-black px-3 py-1 rounded-base border-2 border-black dark:border-white shadow-neo-sm">
+      <div className="absolute top-3 left-3 z-30 bg-alert-red text-white text-xs sm:text-sm font-black px-3 py-1 rounded-base border-2 border-black shadow-neo-sm">
         {beforeLabel}
       </div>
 
       {/* After Pill Label */}
-      <div className="absolute top-3 right-3 z-30 bg-success-mint text-black dark:text-white text-xs sm:text-sm font-black px-3 py-1 rounded-base border-2 border-black dark:border-white shadow-neo-sm">
+      <div className="absolute top-3 right-3 z-30 bg-success-mint text-black text-xs sm:text-sm font-black px-3 py-1 rounded-base border-2 border-black shadow-neo-sm">
         {afterLabel}
       </div>
 
@@ -90,10 +95,17 @@ export const BeforeAfterSlider: React.FC<BeforeAfterSliderProps> = ({
       >
         <button
           type="button"
-          onMouseDown={startDragging}
-          onTouchStart={startDragging}
-          className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 bg-white dark:bg-zinc-900 size-8 sm:size-10 rounded-full border-2 border-black dark:border-white shadow-neo-sm flex items-center justify-center cursor-ew-resize hover:scale-110 active:scale-95 transition-transform"
+          role="slider"
+          aria-valuemin={10}
+          aria-valuemax={90}
+          aria-valuenow={Math.round(sliderPosition)}
           aria-label="Drag comparison slider"
+          onPointerDown={handlePointerDown}
+          onPointerUp={stopDragging}
+          onPointerCancel={stopDragging}
+          onBlur={stopDragging}
+          onKeyDown={handleKeyDown}
+          className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 bg-white dark:bg-zinc-900 size-8 sm:size-10 rounded-full border-2 border-black dark:border-white shadow-neo-sm flex items-center justify-center cursor-ew-resize touch-none hover:scale-110 active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
         >
           <GripVertical className="size-4 sm:size-5 text-black dark:text-white stroke-[3px]" />
         </button>
