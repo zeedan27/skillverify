@@ -1,9 +1,11 @@
 import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectConnection } from '@nestjs/mongoose';
+import { SkipThrottle } from '@nestjs/throttler';
 import { Connection } from 'mongoose';
 
 @Controller('api/healthz')
+@SkipThrottle()
 export class HealthController {
   constructor(
     @InjectConnection() private readonly connection: Connection,

@@ -1,6 +1,9 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { AppThrottlerGuard } from './common/guards/rate-limit.guard';
 import { getDatabaseUri } from './database.helper';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
@@ -34,6 +37,17 @@ import { HealthController } from './modules/health/health.controller';
         return { uri };
       },
     }),
+    ThrottlerModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService) => [
+        {
+          name: 'default',
+          ttl: Number(configService.get<string>('THROTTLE_TTL_MS') || 60000),
+          limit: Number(configService.get<string>('THROTTLE_LIMIT_DEFAULT') || 120),
+        },
+      ],
+    }),
     StorageModule,
     NotificationsModule,
     BadgesModule,
@@ -52,5 +66,11 @@ import { HealthController } from './modules/health/health.controller';
     AnalyticsModule,
   ],
   controllers: [HealthController],
+  providers: [
+    {
+      provide: APP_GUARD,
+      useClass: AppThrottlerGuard,
+    },
+  ],
 })
 export class AppModule {}
