@@ -8,6 +8,7 @@ import { NeoBadge } from '../../components/ui/NeoBadge';
 import { NeoButton } from '../../components/ui/NeoButton';
 import { NeoCard } from '../../components/ui/NeoCard';
 import { DecorativeSparkle } from '../../components/ui/DecorativeSparkle';
+import { SkillGapBriefPanel } from '../../components/jobs/SkillGapBriefPanel';
 
 export const JobDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -75,6 +76,7 @@ export const JobDetailsPage: React.FC = () => {
 
   const userApplicantSkills: string[] = ((user as any)?.skills || []).map((s: string) => s.toLowerCase().trim());
   const matchedSkills = (job.requiredSkills || []).filter((s) => userApplicantSkills.includes(s.toLowerCase().trim()));
+  const missingSkillsCount = (job.requiredSkills || []).length - matchedSkills.length;
   const matchScore = job.requiredSkills?.length ? Math.round((matchedSkills.length / job.requiredSkills.length) * 100) : 0;
 
   return (
@@ -154,6 +156,13 @@ export const JobDetailsPage: React.FC = () => {
               );
             })}
           </div>
+
+          {user && user.role === Role.APPLICANT && (
+            <SkillGapBriefPanel
+              jobId={job._id}
+              missingSkillsCount={missingSkillsCount}
+            />
+          )}
         </div>
 
         {/* Skill Gate Banner / Action Section */}
