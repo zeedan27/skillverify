@@ -5,14 +5,17 @@ import * as path from 'path';
 import { json, urlencoded } from 'express';
 import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
+import { securityHeadersMiddleware } from './common/middleware/security-headers';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const httpInstance = app.getHttpAdapter().getInstance();
   if (typeof httpInstance?.set === 'function') {
     httpInstance.set('trust proxy', 1);
+    httpInstance.disable?.('x-powered-by');
   }
 
+  app.use(securityHeadersMiddleware);
   app.use(json({ limit: '5mb' }));
   app.use(urlencoded({ extended: true, limit: '5mb' }));
 
@@ -59,7 +62,11 @@ async function bootstrap() {
   app.enableShutdownHooks();
 
   const port = process.env.PORT || 3001;
-  await app.listen(port, '0.0.0.0');
+  const server = await app.listen(port, '0.0.0.0');
+  if (server && typeof server.keepAliveTimeout === 'number') {
+    server.keepAliveTimeout = 65000;
+    server.headersTimeout = 66000;
+  }
   console.log(`🚀 SkillVerify Backend is listening on: http://localhost:${port}`);
 }
 

@@ -122,8 +122,10 @@ export class CVService {
     try {
       // SOP-002: Puppeteer launch with sandbox flags
       const puppeteer = require('puppeteer');
+      const executablePath = process.env.PUPPETEER_EXECUTABLE_PATH?.trim() || undefined;
       const browser = await puppeteer.launch({
         headless: 'new',
+        executablePath,
         args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
       });
       const page = await browser.newPage();

@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as admin from 'firebase-admin';
 
@@ -7,6 +7,17 @@ export class StorageService {
   private readonly logger = new Logger(StorageService.name);
   private bucket: any = null;
   private isConfigured = false;
+
+  private isProductionEnv(): boolean {
+    const env = (
+      this.configService.get<string>('NODE_ENV') ??
+      process.env.NODE_ENV ??
+      ''
+    )
+      .trim()
+      .toLowerCase();
+    return env === 'production';
+  }
 
   constructor(private configService: ConfigService) {
     const projectId = this.configService.get<string>('FIREBASE_PROJECT_ID');
@@ -49,7 +60,15 @@ export class StorageService {
       });
       return url;
     }
-    // Mock local disk write fallback
+    if (this.isProductionEnv()) {
+      this.logger.error(
+        'Firebase Storage is required in production; refusing ephemeral local disk fallback.',
+      );
+      throw new InternalServerErrorException(
+        'Durable cloud storage (Firebase Storage) is not configured for production.',
+      );
+    }
+    // Mock local disk write fallback (non-production only)
     try {
       const fs = require('fs');
       const path = require('path');
@@ -71,6 +90,11 @@ export class StorageService {
         expires: Date.now() + 60 * 60 * 1000, // 1 hour
       });
       return url;
+    }
+    if (this.isProductionEnv()) {
+      throw new InternalServerErrorException(
+        'Durable cloud storage (Firebase Storage) is not configured for production.',
+      );
     }
     return `/storage-mock/${filePath}`;
   }
