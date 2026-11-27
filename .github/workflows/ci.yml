@@ -1,0 +1,57 @@
+name: SkillVerify CI & Secret Scan
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  secret-scan:
+    name: Secret Scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository with full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run gitleaks secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  verify-and-build:
+    name: Typecheck, Test & Build
+    runs-on: ubuntu-latest
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build @skillverify/shared
+        run: npm --workspace=shared run build
+
+      - name: Typecheck @skillverify/backend
+        run: npm --workspace=backend exec -- tsc --noEmit
+
+      - name: Typecheck @skillverify/frontend
+        run: npm --workspace=frontend exec -- tsc --noEmit
+
+      - name: Run backend test suite
+        run: npm --workspace=backend test
+
+      - name: Build all workspaces
+        run: npm run build
