@@ -388,6 +388,16 @@ describe('SkillVerify End-to-End Verification Pipeline', () => {
     await progressService.markModuleComplete(applicant, { courseId: 'course-001', moduleId: 'mod-2' });
     expect(quizAttemptsStore[0].state).toBe(QuizAttemptState.GROOMING_COMPLETE);
 
+    // Calling getQuizByJobId multiple times during GROOMING_COMPLETE (e.g. StrictMode / refresh)
+    // must keep servedQuestionIds and optionOrders stable
+    const firstFetch = await quizService.getQuizByJobId('job-001', applicant);
+    const lockedQuestionIds = [...quizAttemptsStore[0].servedQuestionIds];
+    const secondFetch = await quizService.getQuizByJobId('job-001', applicant);
+    expect(secondFetch.questions.map((q: any) => q._id)).toEqual(
+      firstFetch.questions.map((q: any) => q._id),
+    );
+    expect(quizAttemptsStore[0].servedQuestionIds).toEqual(lockedQuestionIds);
+
     // Attempt 2 fail -> LOCKED (RULE-010)
     const r2 = await quizService.submitQuiz(applicant, {
       quizId: 'quiz-001',

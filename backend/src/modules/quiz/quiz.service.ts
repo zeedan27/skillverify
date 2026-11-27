@@ -125,9 +125,9 @@ export class QuizService {
 
     if (user && user.role === Role.EMPLOYER) {
       let ownerId = quiz.employerId?.toString();
-      if (!ownerId) {
-        const job = await this.jobsService.findById(jobId);
-        ownerId = job.employerId?.toString();
+      if (ownerId !== user.sub) {
+        const job = await this.jobsService.findById(jobId).catch(() => null);
+        ownerId = job?.employerId?.toString() || ownerId;
       }
       if (ownerId !== user.sub) {
         throw new ForbiddenException(
@@ -163,9 +163,7 @@ export class QuizService {
       let optionOrders = attemptDoc.optionOrders || [];
 
       // Generate served subset and option orders if not yet locked for the current attempt cycle
-      const isNewCycle =
-        servedQuestionIds.length === 0 ||
-        (attemptDoc.attempts.length === 1 && attemptDoc.state === QuizAttemptState.GROOMING_COMPLETE);
+      const isNewCycle = servedQuestionIds.length === 0;
 
       if (isNewCycle || servedQuestionIds.length !== deliverTarget) {
         // Sample questions from pool randomly
@@ -501,6 +499,8 @@ export class QuizService {
       nextState = passed ? QuizAttemptState.PASSED : QuizAttemptState.GROOMING_REQUIRED;
       if (!passed) {
         attemptDoc.startedAt = undefined;
+        attemptDoc.servedQuestionIds = [];
+        attemptDoc.optionOrders = [];
       }
     } else {
       nextState = passed ? QuizAttemptState.FINAL_PASSED : QuizAttemptState.LOCKED;

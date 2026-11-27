@@ -129,7 +129,11 @@ export class ProgressService {
             state: QuizAttemptState.GROOMING_REQUIRED,
           },
           {
-            $set: { state: QuizAttemptState.GROOMING_COMPLETE },
+            $set: {
+              state: QuizAttemptState.GROOMING_COMPLETE,
+              servedQuestionIds: [],
+              optionOrders: [],
+            },
             $unset: { startedAt: 1 },
           },
         )
