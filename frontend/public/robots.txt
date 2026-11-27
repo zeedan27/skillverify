@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Allow: /jobs
+Allow: /verify
+Disallow: /applicant/
+Disallow: /employer/
+Disallow: /admin/
+Disallow: /quiz/
+Disallow: /grooming/
+Disallow: /api/
