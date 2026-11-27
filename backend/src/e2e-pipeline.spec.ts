@@ -16,6 +16,8 @@ import { NotificationsService } from './modules/notifications/notifications.serv
 import { BadgesService } from './modules/badges/badges.service';
 import { JobsService } from './modules/jobs/jobs.service';
 import { CourseService } from './modules/course/course.service';
+import { AdminService } from './modules/admin/admin.service';
+import { AuditLog } from './modules/admin/schemas/audit-log.schema';
 import { Role, QuizAttemptState } from '@skillverify/shared';
 import { ForbiddenException } from '@nestjs/common';
 
@@ -23,9 +25,11 @@ describe('SkillVerify End-to-End Verification Pipeline', () => {
   let quizService: QuizService;
   let progressService: ProgressService;
   let leaderboardService: LeaderboardService;
+  let adminService: AdminService;
 
   let quizAttemptsStore: any[] = [];
   let courseProgressStore: any[] = [];
+  let auditLogsStore: any[] = [];
 
   const mockQuiz = {
     _id: 'quiz-001',
@@ -63,6 +67,7 @@ describe('SkillVerify End-to-End Verification Pipeline', () => {
   beforeEach(async () => {
     quizAttemptsStore = [];
     courseProgressStore = [];
+    auditLogsStore = [];
 
     const mockQuizModel = {
       findById: jest.fn().mockReturnValue({
@@ -121,6 +126,33 @@ describe('SkillVerify End-to-End Verification Pipeline', () => {
       return {
         then: (resolve: any) => Promise.resolve(resolve(docs)),
         exec: jest.fn().mockResolvedValue(docs),
+      };
+    });
+
+    mockQuizAttemptModel.findById = jest.fn().mockImplementation((id) => {
+      const doc = quizAttemptsStore.find((a) => a._id === id) || null;
+      return doc;
+    });
+
+    mockQuizAttemptModel.updateOne = jest.fn().mockImplementation((filter, update) => {
+      const doc = quizAttemptsStore.find(
+        (a) =>
+          (!filter.applicantId || a.applicantId === filter.applicantId) &&
+          (!filter.jobId || a.jobId === filter.jobId) &&
+          (!filter.state || a.state === filter.state),
+      );
+      if (doc) {
+        if (update.$set) {
+          Object.assign(doc, update.$set);
+        }
+        if (update.$unset) {
+          for (const key of Object.keys(update.$unset)) {
+            delete doc[key];
+          }
+        }
+      }
+      return {
+        exec: jest.fn().mockResolvedValue({ modifiedCount: doc ? 1 : 0 }),
       };
     });
 
@@ -191,17 +223,29 @@ describe('SkillVerify End-to-End Verification Pipeline', () => {
       getCourseByJobId: jest.fn().mockResolvedValue(mockCourse),
     };
 
+    class MockAuditLogDoc {
+      constructor(data: any) {
+        Object.assign(this, data);
+      }
+      async save() {
+        auditLogsStore.push(this);
+        return this;
+      }
+    }
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         QuizService,
         ProgressService,
         LeaderboardService,
+        AdminService,
         { provide: getModelToken(Quiz.name), useValue: mockQuizModel },
         { provide: getModelToken(QuizAttempt.name), useValue: mockQuizAttemptModel },
         { provide: getModelToken(CourseProgress.name), useValue: mockCourseProgressModel },
         { provide: getModelToken(Job.name), useValue: mockJobModel },
         { provide: getModelToken(User.name), useValue: mockUserModel },
         { provide: getModelToken(Course.name), useValue: {} },
+        { provide: getModelToken(AuditLog.name), useValue: MockAuditLogDoc },
         { provide: getModelToken(CandidateReview.name), useValue: { findOne: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }) } },
         { provide: getModelToken(InterviewSchedule.name), useValue: { findOne: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }) } },
         { provide: getModelToken(OfferLetter.name), useValue: { findOne: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }) } },
@@ -215,6 +259,7 @@ describe('SkillVerify End-to-End Verification Pipeline', () => {
     quizService = module.get<QuizService>(QuizService);
     progressService = module.get<ProgressService>(ProgressService);
     leaderboardService = module.get<LeaderboardService>(LeaderboardService);
+    adminService = module.get<AdminService>(AdminService);
   });
 
   it('Complete Lifecycle: Initial Fail -> Grooming Requirement -> Completion -> Final Pass -> Leaderboard Placement', async () => {
@@ -304,5 +349,75 @@ describe('SkillVerify End-to-End Verification Pipeline', () => {
     expect(leaderboard.entries[0].score).toBe(90);
     expect(leaderboard.entries[0].attemptNumber).toBe(2);
     expect(leaderboard.entries[0].completedGrooming).toBe(true);
+  });
+
+  it('State Machine Invariants: immutable startedAt (RULE-011), GROOMING_COMPLETE transition (RULE-003), LOCKED on final fail (RULE-010), and Admin reset hygiene (RULE-014)', async () => {
+    const applicant = {
+      sub: 'applicant-002',
+      email: 'app2@skillverify.com',
+      role: Role.APPLICANT,
+    };
+    const admin = {
+      sub: 'admin-001',
+      email: 'admin@skillverify.com',
+      role: Role.ADMIN,
+    };
+
+    // RULE-011: Repeated startQuizAttempt must NOT overwrite startedAt
+    const firstStart = await quizService.startQuizAttempt(applicant, 'job-001');
+    const originalStartedAt = firstStart.startedAt;
+    expect(originalStartedAt).toBeDefined();
+
+    await new Promise((r) => setTimeout(r, 15));
+    const secondStart = await quizService.startQuizAttempt(applicant, 'job-001');
+    expect(secondStart.startedAt).toBe(originalStartedAt);
+
+    // Attempt 1 fail -> GROOMING_REQUIRED & startedAt cleared
+    const failAnswers = [0, 0, 1, 1, 1, 1, 1, 1, 1, 1];
+    const r1 = await quizService.submitQuiz(applicant, {
+      quizId: 'quiz-001',
+      jobId: 'job-001',
+      answers: failAnswers,
+      submittedAt: new Date().toISOString(),
+    });
+    expect(r1.nextState).toBe(QuizAttemptState.GROOMING_REQUIRED);
+    expect(quizAttemptsStore[0].startedAt).toBeUndefined();
+
+    // Completing all grooming modules transitions QuizAttempt.state -> GROOMING_COMPLETE
+    await progressService.markModuleComplete(applicant, { courseId: 'course-001', moduleId: 'mod-1' });
+    await progressService.markModuleComplete(applicant, { courseId: 'course-001', moduleId: 'mod-2' });
+    expect(quizAttemptsStore[0].state).toBe(QuizAttemptState.GROOMING_COMPLETE);
+
+    // Attempt 2 fail -> LOCKED (RULE-010)
+    const r2 = await quizService.submitQuiz(applicant, {
+      quizId: 'quiz-001',
+      jobId: 'job-001',
+      answers: failAnswers,
+      submittedAt: new Date().toISOString(),
+    });
+    expect(r2.nextState).toBe(QuizAttemptState.LOCKED);
+    expect(quizAttemptsStore[0].state).toBe(QuizAttemptState.LOCKED);
+
+    // Simulate populated cycle fields before Admin reset
+    quizAttemptsStore[0].servedQuestionIds = ['q-1', 'q-2'];
+    quizAttemptsStore[0].optionOrders = [[0, 1, 2, 3]];
+    quizAttemptsStore[0].integrityFlags = 2;
+    quizAttemptsStore[0].integrityEvents = [{ type: 'window_blur', at: new Date().toISOString() }];
+
+    // RULE-014: Admin override back to NOT_STARTED archives previousAttempts and clears cycle fields
+    const resetDoc = await adminService.overrideQuizState(
+      admin,
+      quizAttemptsStore[0]._id,
+      QuizAttemptState.NOT_STARTED,
+    );
+    expect(resetDoc.state).toBe(QuizAttemptState.NOT_STARTED);
+    expect(resetDoc.attempts).toEqual([]);
+    expect(resetDoc.startedAt).toBeUndefined();
+    expect(resetDoc.servedQuestionIds).toEqual([]);
+    expect(resetDoc.optionOrders).toEqual([]);
+    expect(resetDoc.integrityFlags).toBe(0);
+    expect(resetDoc.integrityEvents).toEqual([]);
+    expect(auditLogsStore).toHaveLength(1);
+    expect(auditLogsStore[0].metadata.previousAttempts).toHaveLength(2);
   });
 });

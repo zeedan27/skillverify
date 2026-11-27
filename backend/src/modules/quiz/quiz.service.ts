@@ -195,6 +195,9 @@ export class QuizService {
 
         attemptDoc.servedQuestionIds = servedQuestionIds;
         attemptDoc.optionOrders = optionOrders;
+        if (!attemptDoc.startedAt) {
+          attemptDoc.startedAt = new Date().toISOString();
+        }
         await attemptDoc.save();
       }
 
@@ -250,7 +253,17 @@ export class QuizService {
         integrityEvents: [],
       });
     } else {
-      attemptDoc.startedAt = new Date().toISOString();
+      if (attemptDoc.state === QuizAttemptState.LOCKED || (attemptDoc.attempts && attemptDoc.attempts.length >= 2)) {
+        throw new ForbiddenException('RULE-002: Maximum quiz attempts (2) reached for this job');
+      }
+
+      // RULE-011: startedAt is immutable per active attempt cycle
+      const isActiveCycle =
+        attemptDoc.state === QuizAttemptState.NOT_STARTED ||
+        attemptDoc.state === QuizAttemptState.GROOMING_COMPLETE;
+      if (!attemptDoc.startedAt && isActiveCycle) {
+        attemptDoc.startedAt = new Date().toISOString();
+      }
       if (quiz && !attemptDoc.quizId) {
         attemptDoc.quizId = quiz._id.toString();
       }
@@ -486,8 +499,11 @@ export class QuizService {
     let nextState: QuizAttemptState;
     if (attemptNumber === 1) {
       nextState = passed ? QuizAttemptState.PASSED : QuizAttemptState.GROOMING_REQUIRED;
+      if (!passed) {
+        attemptDoc.startedAt = undefined;
+      }
     } else {
-      nextState = passed ? QuizAttemptState.FINAL_PASSED : QuizAttemptState.FINAL_FAILED;
+      nextState = passed ? QuizAttemptState.FINAL_PASSED : QuizAttemptState.LOCKED;
     }
 
     // RULE-012: Applicant may only view correct answers and explanations after passing or after final attempt

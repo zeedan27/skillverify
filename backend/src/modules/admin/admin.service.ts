@@ -261,8 +261,13 @@ export class AdminService {
     const job = await this.jobModel.findByIdAndDelete(jobId);
     if (!job) throw new NotFoundException(`Job #${jobId} not found`);
 
-    // Clean up attempts
-    await this.attemptModel.deleteMany({ jobId });
+    // Clean up related attempts, progress, quizzes, and courses
+    await Promise.all([
+      this.attemptModel.deleteMany({ jobId }),
+      this.progressModel.deleteMany({ jobId }),
+      this.quizModel.deleteMany({ jobId }),
+      this.courseModel.deleteMany({ jobId }),
+    ]);
 
     await this.recordAudit(admin.sub, 'DELETE_JOB', 'job', jobId, {
       title: job.title,
@@ -480,8 +485,11 @@ export class AdminService {
     const course = await this.courseModel.findByIdAndDelete(courseId);
     if (!course) throw new NotFoundException(`Course #${courseId} not found`);
 
-    // Detach from Job
-    await this.jobModel.updateMany({ courseId }, { $unset: { courseId: 1 } });
+    // Detach from Job and clean up course progress
+    await Promise.all([
+      this.jobModel.updateMany({ courseId }, { $unset: { courseId: 1 } }),
+      this.progressModel.deleteMany({ courseId }),
+    ]);
 
     await this.recordAudit(admin.sub, 'DELETE_COURSE', 'course', courseId, {
       jobId: course.jobId,
@@ -534,8 +542,11 @@ export class AdminService {
     attempt.state = state;
     if (isReset) {
       attempt.attempts = [];
-      delete attempt.startedAt;
+      attempt.startedAt = undefined;
+      attempt.servedQuestionIds = [];
+      attempt.optionOrders = [];
       attempt.integrityFlags = 0;
+      attempt.integrityEvents = [];
     }
 
     await attempt.save();

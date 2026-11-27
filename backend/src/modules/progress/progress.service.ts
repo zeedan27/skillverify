@@ -2,8 +2,14 @@ import { Injectable, NotFoundException, BadRequestException } from '@nestjs/comm
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { CourseProgress, CourseProgressDocument } from './schemas/progress.schema';
+import { QuizAttempt, QuizAttemptDocument } from '../quiz/schemas/quiz-attempt.schema';
 import { CourseService } from '../course/course.service';
-import { MarkModuleCompleteDto, TokenPayload, NotificationType } from '@skillverify/shared';
+import {
+  MarkModuleCompleteDto,
+  TokenPayload,
+  NotificationType,
+  QuizAttemptState,
+} from '@skillverify/shared';
 import { NotificationsService } from '../notifications/notifications.service';
 import { gradeQuestions } from '../../common/grading';
 
@@ -11,6 +17,7 @@ import { gradeQuestions } from '../../common/grading';
 export class ProgressService {
   constructor(
     @InjectModel(CourseProgress.name) private progressModel: Model<CourseProgressDocument>,
+    @InjectModel(QuizAttempt.name) private attemptModel: Model<QuizAttemptDocument>,
     private courseService: CourseService,
     private notificationsService: NotificationsService,
   ) {}
@@ -108,8 +115,25 @@ export class ProgressService {
     });
 
     progress.completed = allCompleted;
-    if (allCompleted && !progress.completedAt) {
-      progress.completedAt = new Date().toISOString();
+    if (allCompleted) {
+      if (!progress.completedAt) {
+        progress.completedAt = new Date().toISOString();
+      }
+
+      // RULE-003: Transition QuizAttempt from GROOMING_REQUIRED -> GROOMING_COMPLETE and reset timer for Attempt 2
+      await this.attemptModel
+        .updateOne(
+          {
+            applicantId: user.sub,
+            jobId: course.jobId,
+            state: QuizAttemptState.GROOMING_REQUIRED,
+          },
+          {
+            $set: { state: QuizAttemptState.GROOMING_COMPLETE },
+            $unset: { startedAt: 1 },
+          },
+        )
+        .exec();
 
       // Dispatch GROOMING_UNLOCKED notification
       this.notificationsService.notify(
@@ -117,7 +141,7 @@ export class ProgressService {
         NotificationType.GROOMING_UNLOCKED,
         'Grooming Complete!',
         `You have completed the grooming course for "${course.title}". Your final quiz attempt is now unlocked!`,
-        `/job/${course.jobId}/quiz`,
+        `/quiz/${course.jobId}`,
       ).catch(() => {});
     }
 
