@@ -28,12 +28,12 @@ export const NeoBadge: React.FC<NeoBadgeProps> = ({
   };
 
   const variantStyles = {
-    yellow: 'bg-main text-black dark:text-white',
-    green: 'bg-success-mint text-black dark:text-white',
-    red: 'bg-alert-red text-white dark:text-black',
-    amber: 'bg-amber-300 text-black dark:text-white',
-    blue: 'bg-blue-300 text-black dark:text-white',
-    purple: 'bg-purple-300 text-black dark:text-white',
+    yellow: 'bg-main text-black',
+    green: 'bg-success-mint text-black',
+    red: 'bg-alert-red text-white',
+    amber: 'bg-amber-300 text-black',
+    blue: 'bg-blue-300 text-black',
+    purple: 'bg-purple-300 text-black',
     black: 'bg-black dark:bg-white text-white dark:text-black shadow-[3px_3px_0px_0px_#FFDC58]',
     white: 'bg-white dark:bg-zinc-900 text-black dark:text-white shadow-neo-sm',
   };

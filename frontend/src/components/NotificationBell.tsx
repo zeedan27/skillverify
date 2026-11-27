@@ -37,10 +37,19 @@ export const NotificationBell: React.FC = () => {
         setIsOpen(false);
       }
     };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsOpen(false);
+      }
+    };
     if (isOpen) {
       document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('keydown', handleKeyDown);
     }
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, [isOpen]);
 
   const fetchNotifications = async () => {
@@ -109,13 +118,17 @@ export const NotificationBell: React.FC = () => {
   return (
     <div className="relative" ref={panelRef}>
       <button
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="relative p-2 rounded-xl border-2 border-black dark:border-white bg-white dark:bg-zinc-900 shadow-neo hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition text-black dark:text-white"
+        aria-label="Notifications"
+        aria-expanded={isOpen}
+        aria-haspopup="true"
+        className="relative p-2 rounded-xl border-2 border-black dark:border-white bg-white dark:bg-zinc-900 shadow-neo hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition text-black dark:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
         title="Notifications"
       >
         <Bell className="w-5 h-5 text-black dark:text-white" />
         {unreadCount > 0 && (
-          <span className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-black text-white dark:text-black border-2 border-black dark:border-white shadow-sm font-mono animate-bounce">
+          <span className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-black text-white border-2 border-black dark:border-white shadow-sm font-mono animate-bounce">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
@@ -123,21 +136,22 @@ export const NotificationBell: React.FC = () => {
 
       {isOpen && (
         <div className="absolute right-0 mt-3 w-80 sm:w-96 rounded-2xl bg-white dark:bg-zinc-900 border-3 border-black dark:border-white shadow-neo-lg z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-          <div className="flex items-center justify-between p-4 border-b-2 border-black dark:border-white bg-[#FFFDF5]">
+          <div className="flex items-center justify-between p-4 border-b-2 border-black dark:border-white bg-[#FFFDF5] dark:bg-zinc-800">
             <div className="flex items-center gap-2">
               <span className="font-black text-xs uppercase tracking-wider text-black dark:text-white">
                 Notifications
               </span>
               {unreadCount > 0 && (
-                <span className="text-[10px] font-black bg-neo-yellow text-black dark:text-white border border-black dark:border-white px-2 py-0.5 rounded font-mono">
+                <span className="text-[10px] font-black bg-neo-yellow text-black border border-black px-2 py-0.5 rounded font-mono">
                   {unreadCount} NEW
                 </span>
               )}
             </div>
             {unreadCount > 0 && (
               <button
+                type="button"
                 onClick={handleMarkAllRead}
-                className="inline-flex items-center gap-1 text-[11px] font-black uppercase text-black dark:text-white hover:underline"
+                className="inline-flex items-center gap-1 text-[11px] font-black uppercase text-black dark:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white rounded px-1"
               >
                 <CheckCheck className="w-3.5 h-3.5" />
                 <span>Mark All Read</span>
@@ -145,21 +159,22 @@ export const NotificationBell: React.FC = () => {
             )}
           </div>
 
-          <div className="max-h-80 overflow-y-auto divide-y-2 divide-black/10">
+          <div className="max-h-80 overflow-y-auto divide-y-2 divide-black/10 dark:divide-white/10">
             {notifications.length === 0 ? (
-              <div className="p-8 text-center text-xs font-bold text-slate-400">
+              <div className="p-8 text-center text-xs font-bold text-slate-500 dark:text-zinc-400">
                 No notifications right now
               </div>
             ) : (
               notifications.map((item) => (
-                <div
+                <button
+                  type="button"
                   key={item._id}
                   onClick={() => handleMarkAsRead(item._id, item.link)}
-                  className={`p-3.5 transition cursor-pointer flex items-start gap-3 hover:bg-slate-50 ${
-                    !item.read ? 'bg-neo-yellow/20' : 'bg-white dark:bg-zinc-900'
+                  className={`w-full text-left p-3.5 transition cursor-pointer flex items-start gap-3 hover:bg-slate-50 dark:hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-black dark:focus-visible:ring-white ${
+                    !item.read ? 'bg-neo-yellow/20 dark:bg-neo-yellow/10' : 'bg-white dark:bg-zinc-900'
                   }`}
                 >
-                  <div className="w-7 h-7 rounded-lg border-2 border-black dark:border-white bg-[#FFFDF5] flex items-center justify-center shrink-0 shadow-sm mt-0.5">
+                  <div className="w-7 h-7 rounded-lg border-2 border-black dark:border-white bg-[#FFFDF5] dark:bg-zinc-800 flex items-center justify-center shrink-0 shadow-sm mt-0.5">
                     {getNotificationIcon(item.type)}
                   </div>
                   <div className="flex-1 min-w-0">
@@ -169,7 +184,7 @@ export const NotificationBell: React.FC = () => {
                       >
                         {item.title}
                       </p>
-                      <span className="text-[10px] font-mono font-bold text-slate-500 shrink-0">
+                      <span className="text-[10px] font-mono font-bold text-slate-500 dark:text-zinc-400 shrink-0">
                         {item.createdAt
                           ? new Date(item.createdAt).toLocaleTimeString([], {
                               hour: '2-digit',
@@ -178,23 +193,23 @@ export const NotificationBell: React.FC = () => {
                           : ''}
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-600 line-clamp-2 leading-relaxed font-medium">
+                    <p className="text-[11px] text-slate-600 dark:text-zinc-300 line-clamp-2 leading-relaxed font-medium">
                       {item.body || (item as any).message || ''}
                     </p>
                   </div>
                   {!item.read && (
                     <div className="w-2.5 h-2.5 rounded-full bg-red-500 border border-black dark:border-white shrink-0 mt-1.5" />
                   )}
-                </div>
+                </button>
               ))
             )}
           </div>
 
-          <div className="p-3 bg-[#FFFDF5] border-t-2 border-black dark:border-white text-center">
+          <div className="p-3 bg-[#FFFDF5] dark:bg-zinc-800 border-t-2 border-black dark:border-white text-center">
             <Link
               to="/notifications"
               onClick={() => setIsOpen(false)}
-              className="text-xs font-black uppercase tracking-wider text-black dark:text-white hover:underline inline-flex items-center justify-center gap-1.5"
+              className="text-xs font-black uppercase tracking-wider text-black dark:text-white hover:underline inline-flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white rounded px-1"
             >
               <span>View All Notifications</span>
               <ExternalLink className="w-3.5 h-3.5" />

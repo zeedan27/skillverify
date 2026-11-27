@@ -7,6 +7,15 @@
     font-family: 'Plus Jakarta Sans', sans-serif;
     @apply bg-canvas text-black dark:bg-zinc-950 dark:text-white transition-colors duration-200;
   }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
 }
 
 :root {
@@ -23,6 +32,12 @@
   background-image: 
     linear-gradient(to right, rgba(0, 0, 0, 0.07) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(0, 0, 0, 0.07) 1px, transparent 1px);
+}
+
+.dark .bg-grid-pattern {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
 }
 
 .bg-grid-pattern-yellow {
@@ -44,4 +59,18 @@
 .neo-press:active {
   transform: translate(4px, 4px);
   box-shadow: 0px 0px 0px 0px var(--neo-shadow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-bounce,
+  .animate-pulse {
+    animation: none;
+  }
+
+  .neo-press,
+  .neo-press:hover,
+  .neo-press:active {
+    transform: none;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
 }

@@ -17,7 +17,7 @@ export const NeoButton: React.FC<NeoButtonProps> = ({
   disabled,
   ...props
 }) => {
-  const baseStyles = 'inline-flex items-center justify-center font-black border-2 border-black dark:border-white rounded-base transition-all select-none disabled:opacity-50 disabled:cursor-not-allowed';
+  const baseStyles = 'inline-flex items-center justify-center font-black border-2 border-black dark:border-white rounded-base transition-all select-none disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white focus-visible:ring-offset-2';
 
   const sizeStyles = {
     sm: 'text-xs px-3 py-1.5 shadow-neo-sm hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none',
@@ -26,11 +26,11 @@ export const NeoButton: React.FC<NeoButtonProps> = ({
   };
 
   const variantStyles = {
-    primary: 'bg-main text-black dark:text-white hover:bg-main-hover',
-    secondary: 'bg-white dark:bg-zinc-900 text-black dark:text-white hover:bg-neutral-50',
-    success: 'bg-success-mint text-black dark:text-white hover:bg-[#a2e66c]',
-    danger: 'bg-alert-red text-white dark:text-black hover:bg-red-600',
-    black: 'bg-black dark:bg-white text-white dark:text-black hover:bg-neutral-800 shadow-[4px_4px_0px_0px_rgba(0,0,0,0.3)]',
+    primary: 'bg-main text-black hover:bg-main-hover',
+    secondary: 'bg-white dark:bg-zinc-900 text-black dark:text-white hover:bg-neutral-50 dark:hover:bg-zinc-800',
+    success: 'bg-success-mint text-black hover:bg-[#a2e66c]',
+    danger: 'bg-alert-red text-white hover:bg-red-600',
+    black: 'bg-black dark:bg-white text-white dark:text-black hover:bg-neutral-800 dark:hover:bg-neutral-200 shadow-[4px_4px_0px_0px_rgba(0,0,0,0.3)]',
   };
 
   return (
