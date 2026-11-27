@@ -18,6 +18,7 @@ import { BadgesModule } from './modules/badges/badges.module';
 import { PublicModule } from './modules/public/public.module';
 import { MessagesModule } from './modules/messages/messages.module';
 import { AiModule } from './modules/ai/ai.module';
+import { HealthController } from './modules/health/health.controller';
 
 @Module({
   imports: [
@@ -50,5 +51,6 @@ import { AiModule } from './modules/ai/ai.module';
     AdminModule,
     AnalyticsModule,
   ],
+  controllers: [HealthController],
 })
 export class AppModule {}

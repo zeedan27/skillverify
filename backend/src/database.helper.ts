@@ -1,8 +1,7 @@
-import { MongoMemoryServer } from 'mongodb-memory-server';
 import * as mongoose from 'mongoose';
 import { generateSeedData } from './seed-data';
 
-let mongod: MongoMemoryServer | null = null;
+let mongod: any = null;
 
 export async function getDatabaseUri(): Promise<string> {
   const envUri = process.env.MONGODB_URI;
@@ -13,14 +12,26 @@ export async function getDatabaseUri(): Promise<string> {
 
   // Test if local MongoDB is running
   try {
-    const testConn = await mongoose.createConnection(envUri || 'mongodb://127.0.0.1:27017/skillverify', {
-      serverSelectionTimeoutMS: 1500,
-    }).asPromise();
+    const testConn = await mongoose
+      .createConnection(envUri || 'mongodb://127.0.0.1:27017/skillverify', {
+        serverSelectionTimeoutMS: 1500,
+      })
+      .asPromise();
     await testConn.close();
     console.log('✅ Connected to local MongoDB instance.');
     return envUri || 'mongodb://127.0.0.1:27017/skillverify';
-  } catch {
+  } catch (err: any) {
+    if (
+      process.env.NODE_ENV === 'production' ||
+      process.env.ENABLE_MEMORY_DB_FALLBACK === 'false'
+    ) {
+      throw new Error(
+        `Database connection failed and in-memory fallback is disabled: ${err?.message || 'unreachable'}`,
+      );
+    }
+
     console.log('⚡ Local MongoDB not active. Launching embedded In-Memory MongoDB Server...');
+    const { MongoMemoryServer } = await import('mongodb-memory-server');
     mongod = await MongoMemoryServer.create();
     const uri = mongod.getUri();
     console.log(`🚀 In-Memory MongoDB Server online at: ${uri}`);
