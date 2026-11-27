@@ -11,13 +11,20 @@ import { Role, TokenPayload, ApiResponse } from '@skillverify/shared';
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
+  private sanitizeProfile(profile: any) {
+    const obj = typeof profile?.toObject === 'function' ? profile.toObject() : { ...profile };
+    delete obj.passwordHash;
+    delete obj.resetPasswordTokenHash;
+    delete obj.resetPasswordExpiresAt;
+    return obj;
+  }
+
   @Get('profile')
   async getProfile(@CurrentUser() user: TokenPayload): Promise<ApiResponse<any>> {
     const profile = await this.usersService.findById(user.sub);
-    const { passwordHash, ...safeProfile } = profile.toObject();
     return {
       success: true,
-      data: safeProfile,
+      data: this.sanitizeProfile(profile),
       timestamp: new Date().toISOString(),
     };
   }
@@ -37,6 +44,8 @@ export class UsersController {
       if (Array.isArray(updateData.skills)) allowedUpdates.skills = updateData.skills;
       if (Array.isArray(updateData.education)) allowedUpdates.education = updateData.education;
       if (Array.isArray(updateData.experience)) allowedUpdates.experience = updateData.experience;
+      if (typeof updateData.isPublic === 'boolean') allowedUpdates.isPublic = updateData.isPublic;
+      if (updateData.publicSlug !== undefined) allowedUpdates.publicSlug = updateData.publicSlug;
     } else if (user.role === Role.EMPLOYER) {
       if (updateData.companyName !== undefined) allowedUpdates.companyName = updateData.companyName;
       if (updateData.companyWebsite !== undefined) allowedUpdates.companyWebsite = updateData.companyWebsite;
@@ -48,10 +57,9 @@ export class UsersController {
     }
 
     const updated = await this.usersService.updateProfile(user.sub, allowedUpdates);
-    const { passwordHash, ...safeProfile } = updated.toObject();
     return {
       success: true,
-      data: safeProfile,
+      data: this.sanitizeProfile(updated),
       message: 'Profile updated successfully',
       timestamp: new Date().toISOString(),
     };
@@ -99,10 +107,7 @@ export class UsersController {
   @Roles(Role.ADMIN)
   async getAllUsers(@Query('role') role?: Role): Promise<ApiResponse<any[]>> {
     const users = await this.usersService.findAll(role);
-    const safeUsers = users.map((u) => {
-      const { passwordHash, ...safe } = u.toObject();
-      return safe;
-    });
+    const safeUsers = users.map((u) => this.sanitizeProfile(u));
     return {
       success: true,
       data: safeUsers,

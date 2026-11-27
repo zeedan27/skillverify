@@ -58,8 +58,40 @@ export class UsersService {
   }
 
   async updateProfile(userId: string, updateData: Partial<User>): Promise<UserDocument> {
+    const setPayload: Record<string, any> = { ...updateData };
+    const unsetPayload: Record<string, 1> = {};
+
+    if (updateData.publicSlug !== undefined) {
+      const normalized = String(updateData.publicSlug || '').trim().toLowerCase();
+      if (!normalized) {
+        delete setPayload.publicSlug;
+        unsetPayload.publicSlug = 1;
+      } else {
+        if (!/^[a-z0-9_-]{3,40}$/.test(normalized)) {
+          throw new BadRequestException(
+            'Public portfolio slug must be 3-40 characters (lowercase letters, numbers, hyphens, or underscores).',
+          );
+        }
+        const existingSlug = await this.userModel
+          .findOne({ publicSlug: normalized, _id: { $ne: userId } })
+          .exec();
+        if (existingSlug) {
+          throw new ConflictException('This public portfolio URL slug is already taken');
+        }
+        setPayload.publicSlug = normalized;
+      }
+    }
+
+    const updateOps: Record<string, any> = {};
+    if (Object.keys(setPayload).length > 0) {
+      updateOps.$set = setPayload;
+    }
+    if (Object.keys(unsetPayload).length > 0) {
+      updateOps.$unset = unsetPayload;
+    }
+
     const updated = await this.userModel
-      .findByIdAndUpdate(userId, { $set: updateData }, { new: true })
+      .findByIdAndUpdate(userId, updateOps, { new: true })
       .exec();
     if (!updated) {
       throw new NotFoundException(`User #${userId} not found`);
@@ -119,6 +151,53 @@ export class UsersService {
     }
     const salt = await bcrypt.genSalt(10);
     const passwordHash = await bcrypt.hash(newPassword, salt);
-    await this.userModel.findByIdAndUpdate(userId, { $set: { passwordHash } });
+    await this.userModel.findByIdAndUpdate(userId, {
+      $set: { passwordHash },
+      $unset: { resetPasswordTokenHash: 1, resetPasswordExpiresAt: 1 },
+    });
+  }
+
+  async setResetPasswordToken(
+    userId: string,
+    tokenHash: string,
+    expiresAt: Date,
+  ): Promise<void> {
+    await this.userModel
+      .findByIdAndUpdate(userId, {
+        $set: {
+          resetPasswordTokenHash: tokenHash,
+          resetPasswordExpiresAt: expiresAt,
+        },
+      })
+      .exec();
+  }
+
+  async consumeResetPasswordToken(tokenHash: string, newPassword: string): Promise<void> {
+    if (!newPassword || newPassword.length < 6) {
+      throw new BadRequestException('New password must be at least 6 characters long');
+    }
+
+    const user = await this.userModel
+      .findOne({
+        resetPasswordTokenHash: tokenHash,
+        resetPasswordExpiresAt: { $gt: new Date() },
+      })
+      .select('+resetPasswordTokenHash')
+      .exec();
+
+    if (!user) {
+      throw new BadRequestException(
+        'Reset token has expired or is invalid. Please request a new one.',
+      );
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    const passwordHash = await bcrypt.hash(newPassword, salt);
+    await this.userModel
+      .findByIdAndUpdate(user._id, {
+        $set: { passwordHash },
+        $unset: { resetPasswordTokenHash: 1, resetPasswordExpiresAt: 1 },
+      })
+      .exec();
   }
 }

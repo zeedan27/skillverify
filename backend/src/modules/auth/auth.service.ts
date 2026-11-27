@@ -1,4 +1,9 @@
-import { Injectable, UnauthorizedException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  UnauthorizedException,
+  BadRequestException,
+  OnModuleInit,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { UsersService } from '../users/users.service';
@@ -14,14 +19,43 @@ import {
   UserStatus,
 } from '@skillverify/shared';
 import * as bcrypt from 'bcrypt';
+import * as crypto from 'crypto';
+
+const LEGACY_JWT_PLACEHOLDER = 'skillverify_jwt_super_secret_key_2026_cse4181';
+const LEGACY_REFRESH_PLACEHOLDER = 'skillverify_jwt_refresh_secret_key_2026_cse4181';
 
 @Injectable()
-export class AuthService {
+export class AuthService implements OnModuleInit {
   constructor(
     private usersService: UsersService,
     private jwtService: JwtService,
     private configService: ConfigService,
   ) {}
+
+  onModuleInit() {
+    if (this.configService.get<string>('NODE_ENV') === 'production') {
+      const jwtSecret = this.configService.get<string>('JWT_SECRET');
+      const refreshSecret = this.configService.get<string>('JWT_REFRESH_SECRET');
+      if (
+        !jwtSecret ||
+        jwtSecret === LEGACY_JWT_PLACEHOLDER ||
+        !refreshSecret ||
+        refreshSecret === LEGACY_REFRESH_PLACEHOLDER
+      ) {
+        throw new Error(
+          'Production boot aborted: JWT_SECRET and JWT_REFRESH_SECRET must be set to non-placeholder secrets.',
+        );
+      }
+    }
+  }
+
+  private sanitizeUser(user: any) {
+    const obj = typeof user?.toObject === 'function' ? user.toObject() : { ...user };
+    delete obj.passwordHash;
+    delete obj.resetPasswordTokenHash;
+    delete obj.resetPasswordExpiresAt;
+    return obj;
+  }
 
   async registerApplicant(dto: RegisterApplicantDto): Promise<{ user: any; tokens: AuthTokens }> {
     const user = await this.usersService.create({
@@ -33,8 +67,7 @@ export class AuthService {
     });
 
     const tokens = await this.generateTokens(user._id.toString(), user.email, user.role);
-    const { passwordHash, ...safeUser } = user.toObject();
-    return { user: safeUser, tokens };
+    return { user: this.sanitizeUser(user), tokens };
   }
 
   async registerEmployer(dto: RegisterEmployerDto): Promise<{ user: any; tokens: AuthTokens }> {
@@ -49,8 +82,7 @@ export class AuthService {
     });
 
     const tokens = await this.generateTokens(user._id.toString(), user.email, user.role);
-    const { passwordHash, ...safeUser } = user.toObject();
-    return { user: safeUser, tokens };
+    return { user: this.sanitizeUser(user), tokens };
   }
 
   async login(dto: LoginDto): Promise<{ user: any; tokens: AuthTokens }> {
@@ -74,21 +106,23 @@ export class AuthService {
     }
 
     const tokens = await this.generateTokens(user._id.toString(), user.email, user.role);
-    const { passwordHash, ...safeUser } = user.toObject();
-    return { user: safeUser, tokens };
+    return { user: this.sanitizeUser(user), tokens };
   }
 
   async refreshToken(refreshToken: string): Promise<AuthTokens> {
     try {
       const refreshSecret =
-        this.configService.get<string>('JWT_REFRESH_SECRET') ||
-        'skillverify_jwt_refresh_secret_key_2026_cse4181';
+        this.configService.get<string>('JWT_REFRESH_SECRET') || LEGACY_REFRESH_PLACEHOLDER;
       const payload = this.jwtService.verify<TokenPayload>(refreshToken, {
         secret: refreshSecret,
       });
 
       const user = await this.usersService.findById(payload.sub);
-      if (!user || user.status === UserStatus.SUSPENDED) {
+      if (
+        !user ||
+        user.status === UserStatus.SUSPENDED ||
+        user.status === UserStatus.DELETED
+      ) {
         throw new UnauthorizedException('Invalid refresh session');
       }
 
@@ -101,55 +135,50 @@ export class AuthService {
   async forgotPassword(dto: ForgotPasswordDto): Promise<{ message: string; resetToken?: string }> {
     const email = (dto.email || '').trim().toLowerCase();
     const user = await this.usersService.findByEmail(email);
+    const genericMessage =
+      'If an account exists with that email, password reset instructions have been generated.';
+
     if (!user) {
+      return { message: genericMessage };
+    }
+
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
+    await this.usersService.setResetPasswordToken(user._id.toString(), tokenHash, expiresAt);
+
+    const isDevPreview =
+      (this.configService.get<string>('NODE_ENV') || process.env.NODE_ENV) === 'development' &&
+      (this.configService.get<string>('ALLOW_DEV_RESET_TOKEN_PREVIEW') ||
+        process.env.ALLOW_DEV_RESET_TOKEN_PREVIEW) === 'true';
+
+    if (isDevPreview) {
       return {
-        message: 'If an account exists with that email, a password reset token has been generated.',
+        message: 'Password reset token generated (development preview enabled). Valid for 15 minutes.',
+        resetToken: rawToken,
       };
     }
 
-    const jwtSecret =
-      this.configService.get<string>('JWT_SECRET') ||
-      'skillverify_jwt_super_secret_key_2026_cse4181';
-
-    const resetToken = this.jwtService.sign(
-      { sub: user._id.toString(), email: user.email, type: 'pwd_reset' },
-      { secret: jwtSecret, expiresIn: '15m' },
-    );
-
-    return {
-      message: 'Password reset token generated. Valid for 15 minutes.',
-      resetToken,
-    };
+    return { message: genericMessage };
   }
 
   async resetPassword(dto: ResetPasswordDto): Promise<{ message: string }> {
-    try {
-      const jwtSecret =
-        this.configService.get<string>('JWT_SECRET') ||
-        'skillverify_jwt_super_secret_key_2026_cse4181';
-
-      const payload = this.jwtService.verify(dto.token, { secret: jwtSecret });
-      if (payload.type !== 'pwd_reset' || !payload.sub) {
-        throw new BadRequestException('Invalid reset token');
-      }
-
-      await this.usersService.resetPassword(payload.sub, dto.newPassword);
-      return { message: 'Password has been successfully reset. You may now log in.' };
-    } catch (err: any) {
-      if (err instanceof BadRequestException) throw err;
-      throw new BadRequestException('Reset token has expired or is invalid. Please request a new one.');
+    if (!dto.token || !dto.token.trim()) {
+      throw new BadRequestException('Reset token is required');
     }
+
+    const tokenHash = crypto.createHash('sha256').update(dto.token.trim()).digest('hex');
+    await this.usersService.consumeResetPasswordToken(tokenHash, dto.newPassword);
+    return { message: 'Password has been successfully reset. You may now log in.' };
   }
 
   private async generateTokens(userId: string, email: string, role: Role): Promise<AuthTokens> {
     const payload: TokenPayload = { sub: userId, email, role };
 
-    const jwtSecret =
-      this.configService.get<string>('JWT_SECRET') ||
-      'skillverify_jwt_super_secret_key_2026_cse4181';
+    const jwtSecret = this.configService.get<string>('JWT_SECRET') || LEGACY_JWT_PLACEHOLDER;
     const refreshSecret =
-      this.configService.get<string>('JWT_REFRESH_SECRET') ||
-      'skillverify_jwt_refresh_secret_key_2026_cse4181';
+      this.configService.get<string>('JWT_REFRESH_SECRET') || LEGACY_REFRESH_PLACEHOLDER;
 
     const accessToken = this.jwtService.sign(payload, {
       secret: jwtSecret,

@@ -61,6 +61,12 @@ export class User {
 
   @Prop()
   logoUrl?: string;
+
+  @Prop({ select: false })
+  resetPasswordTokenHash?: string;
+
+  @Prop({ select: false })
+  resetPasswordExpiresAt?: Date;
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);
