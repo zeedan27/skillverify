@@ -123,6 +123,19 @@ export class QuizService {
       throw new NotFoundException(`No quiz found for job #${jobId}`);
     }
 
+    if (user && user.role === Role.EMPLOYER) {
+      let ownerId = quiz.employerId?.toString();
+      if (!ownerId) {
+        const job = await this.jobsService.findById(jobId);
+        ownerId = job.employerId?.toString();
+      }
+      if (ownerId !== user.sub) {
+        throw new ForbiddenException(
+          'Only the owning employer can view quiz answer keys and explanations',
+        );
+      }
+    }
+
     // If applicant is taking quiz, prepare or retrieve their served subset and option shuffling
     if (user && user.role === Role.APPLICANT) {
       let attemptDoc = await this.attemptModel.findOne({ applicantId: user.sub, jobId }).exec();
@@ -515,7 +528,7 @@ export class QuizService {
               ? 'Grooming course is now unlocked to prepare for your final attempt.'
               : 'You have exhausted your attempts for this job.'
           }`,
-          `/job/${submission.jobId}/quiz`,
+          `/quiz/${submission.jobId}`,
         );
 
         // 2. Notify Employer if top performer (score >= 90)

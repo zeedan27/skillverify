@@ -162,4 +162,42 @@ describe('QuizService Business Rules', () => {
       await expect(service.submitQuiz(user, submission)).rejects.toThrow(ForbiddenException);
     });
   });
+
+  describe('Tenant Isolation: getQuizByJobId ownership', () => {
+    it('should throw ForbiddenException when a non-owning employer requests the quiz', async () => {
+      mockQuizModel.findOne = jest.fn().mockReturnValue({
+        exec: jest.fn().mockResolvedValue({
+          _id: 'quiz123',
+          jobId: 'job123',
+          employerId: 'emp1',
+          questions: [{ _id: 'q1', text: 'Q1', options: ['A', 'B', 'C', 'D'], correctIndex: 0 }],
+        }),
+      });
+      mockJobsService.findById.mockResolvedValue({
+        _id: 'job123',
+        employerId: 'emp1',
+      });
+
+      const nonOwner = { sub: 'emp2', email: 'other@test.com', role: Role.EMPLOYER };
+      await expect(service.getQuizByJobId('job123', nonOwner)).rejects.toThrow(ForbiddenException);
+    });
+
+    it('should return full quiz with answer keys for owning employer and ADMIN', async () => {
+      const fullQuiz = {
+        _id: 'quiz123',
+        jobId: 'job123',
+        employerId: 'emp1',
+        questions: [{ _id: 'q1', text: 'Q1', options: ['A', 'B', 'C', 'D'], correctIndex: 0, explanation: 'Because A' }],
+      };
+      mockQuizModel.findOne = jest.fn().mockReturnValue({
+        exec: jest.fn().mockResolvedValue(fullQuiz),
+      });
+
+      const owner = { sub: 'emp1', email: 'owner@test.com', role: Role.EMPLOYER };
+      const admin = { sub: 'admin1', email: 'admin@test.com', role: Role.ADMIN };
+
+      await expect(service.getQuizByJobId('job123', owner)).resolves.toEqual(fullQuiz);
+      await expect(service.getQuizByJobId('job123', admin)).resolves.toEqual(fullQuiz);
+    });
+  });
 });

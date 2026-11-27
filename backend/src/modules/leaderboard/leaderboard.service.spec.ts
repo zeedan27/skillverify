@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException } from '@nestjs/common';
 import { LeaderboardService } from './leaderboard.service';
 import { getModelToken } from '@nestjs/mongoose';
 import { QuizAttempt } from '../quiz/schemas/quiz-attempt.schema';
@@ -121,6 +122,7 @@ describe('LeaderboardService Scoping (RULE-005 & RULE-006)', () => {
     mockJobModel.findById.mockReturnValue({
       exec: jest.fn().mockResolvedValue({
         _id: jobId,
+        employerId: 'emp1',
         title: 'Software Engineer',
         companyName: 'Acme Corp',
       }),
@@ -153,5 +155,23 @@ describe('LeaderboardService Scoping (RULE-005 & RULE-006)', () => {
     expect(result.entries[0].fullName).toBe('Alice');
     expect(result.entries[0].cvUrl).toBe('/api/cv/candidate/app1');
     expect(result.selfEntry).toBeUndefined();
+  });
+
+  it('RULE-005 & RULE-013: should throw ForbiddenException when a non-owning EMPLOYER requests the leaderboard', async () => {
+    const jobId = 'job123';
+    mockJobModel.findById.mockReturnValue({
+      exec: jest.fn().mockResolvedValue({
+        _id: jobId,
+        employerId: 'emp1',
+        title: 'Software Engineer',
+        companyName: 'Acme Corp',
+      }),
+    });
+
+    const competitorEmployer = { sub: 'emp2', email: 'competitor@corp.com', role: Role.EMPLOYER };
+
+    await expect(service.getLeaderboard(jobId, competitorEmployer)).rejects.toThrow(
+      ForbiddenException,
+    );
   });
 });

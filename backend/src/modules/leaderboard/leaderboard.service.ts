@@ -41,6 +41,12 @@ export class LeaderboardService {
       throw new NotFoundException(`Job circular #${jobId} not found`);
     }
 
+    if (user.role === Role.EMPLOYER && job.employerId?.toString() !== user.sub) {
+      throw new ForbiddenException(
+        'RULE-005 & RULE-013: Employers may only view leaderboards for their own job circulars',
+      );
+    }
+
     // Only get applicants who passed the skill verification (attempt 1 or attempt 2)
     const passedAttempts = await this.attemptModel
       .find({
@@ -190,7 +196,7 @@ export class LeaderboardService {
       `Application Status: ${dto.status.toUpperCase()}`,
       dto.messageToCandidate ||
         `Your application status for "${job.title}" has been updated to "${dto.status}".`,
-      `/applicant/applications`,
+      `/my-applications`,
     ).catch(() => {});
 
     return saved;
