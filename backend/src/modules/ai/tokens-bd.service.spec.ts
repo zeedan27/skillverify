@@ -233,6 +233,24 @@ describe('TokensBdGatewayService & QuizGeneratorService (Slice 3.6A)', () => {
           provider: 'tokens-bd',
         }),
       ).rejects.toThrow(ServiceUnavailableException);
+
+      // Issue #2: RULE-025 allowlist BadRequestException must NOT be swallowed in auto mode
+      await expect(
+        quizGenerator.generateQuestions(employer, {
+          jobId: 'job-1',
+          provider: 'auto',
+          model: 'unapproved/custom-model',
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      // Issue #1: Explicit ollama-cloud failure throws ServiceUnavailableException (503), not raw Error (500)
+      global.fetch = jest.fn().mockRejectedValue(new Error('connect ECONNREFUSED')) as any;
+      await expect(
+        quizGenerator.generateQuestions(employer, {
+          jobId: 'job-1',
+          provider: 'ollama-cloud',
+        }),
+      ).rejects.toThrow(ServiceUnavailableException);
     });
   });
 });

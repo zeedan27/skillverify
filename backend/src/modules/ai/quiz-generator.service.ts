@@ -3,6 +3,7 @@ import {
   Logger,
   NotFoundException,
   ForbiddenException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
@@ -47,10 +48,11 @@ export class QuizGeneratorService {
     const count = Math.min(Math.max(dto.count || 10, 10), 20);
     const multiRatio = dto.multiRatio !== undefined ? dto.multiRatio : 0.2;
     const provider: AiEngineProvider = dto.provider || 'auto';
+    this.tokensBdService.validateModelIfProvided(provider, dto.model);
+
     const ollama = this.tokensBdService.getOllamaConfig();
     const fallbackWarnings: string[] = [];
 
-    // Explicit template selection
     if (provider === 'template') {
       return {
         questions: this.generateDeterministicTemplates(
@@ -65,7 +67,6 @@ export class QuizGeneratorService {
       };
     }
 
-    // Explicit Tokens.bd or Auto primary stage
     if (
       provider === 'tokens-bd' ||
       (provider === 'auto' && this.tokensBdService.isConfigured())
@@ -90,7 +91,9 @@ export class QuizGeneratorService {
           };
         }
         if (provider === 'tokens-bd') {
-          throw new Error('Tokens.bd returned fewer than 10 valid questions.');
+          throw new ServiceUnavailableException(
+            'Tokens.bd returned fewer than 10 valid assessment questions.',
+          );
         }
         fallbackWarnings.push('Tokens.bd returned insufficient questions; engaged fallback.');
       } catch (err: any) {
@@ -102,12 +105,10 @@ export class QuizGeneratorService {
       }
     }
 
-    // Explicit Ollama Cloud or Auto stage 2
     if (provider === 'ollama-cloud' || provider === 'auto') {
       try {
         this.logger.log(`Attempting quiz generation via Ollama Cloud (${ollama.cloudModel})`);
         const gemmaQuestions = await this.generateWithOllama(
-          ollama.host,
           ollama.cloudModel,
           job.title,
           job.requiredSkills,
@@ -125,22 +126,24 @@ export class QuizGeneratorService {
           };
         }
         if (provider === 'ollama-cloud') {
-          throw new Error('Ollama Cloud returned fewer than 10 valid questions.');
+          throw new ServiceUnavailableException(
+            'Ollama Cloud returned fewer than 10 valid assessment questions.',
+          );
         }
       } catch (err: any) {
         if (provider === 'ollama-cloud') {
-          throw err;
+          throw err instanceof ServiceUnavailableException
+            ? err
+            : new ServiceUnavailableException(err?.message || 'Ollama Cloud unavailable');
         }
         this.logger.warn(`Ollama Cloud (${ollama.cloudModel}) failed: ${err.message}.`);
       }
     }
 
-    // Explicit Ollama Local or Auto stage 3
     if (provider === 'ollama-local' || provider === 'auto') {
       try {
         this.logger.log(`Attempting quiz generation via Ollama Local (${ollama.localModel})`);
         const llamaQuestions = await this.generateWithLlamaChunked(
-          ollama.host,
           ollama.localModel,
           job.title,
           job.requiredSkills,
@@ -160,17 +163,20 @@ export class QuizGeneratorService {
           };
         }
         if (provider === 'ollama-local') {
-          throw new Error('Ollama Local returned fewer than 10 valid questions.');
+          throw new ServiceUnavailableException(
+            'Ollama Local returned fewer than 10 valid assessment questions.',
+          );
         }
       } catch (err: any) {
         if (provider === 'ollama-local') {
-          throw err;
+          throw err instanceof ServiceUnavailableException
+            ? err
+            : new ServiceUnavailableException(err?.message || 'Ollama Local unavailable');
         }
         this.logger.warn(`Ollama Local (${ollama.localModel}) failed: ${err.message}.`);
       }
     }
 
-    // Deterministic Template Fallback (auto mode zero-failure guarantee)
     const templateQuestions = this.generateDeterministicTemplates(
       job.title,
       job.requiredSkills,
@@ -270,7 +276,6 @@ Requirements:
   }
 
   private async generateWithOllama(
-    ollamaHost: string,
     model: string,
     jobTitle: string,
     skills: string[],
@@ -287,46 +292,23 @@ Requirements:
       difficultyMix,
     );
 
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), timeoutMs);
+    const parsed = await this.tokensBdService.callOllamaJson<any>({
+      model,
+      systemPrompt,
+      userPrompt,
+      numPredict: 4096,
+      temperature: 0.3,
+      timeoutMs,
+    });
 
-    try {
-      const response = await fetch(`${ollamaHost}/api/generate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model,
-          prompt: `${systemPrompt}\n\n${userPrompt}`,
-          stream: false,
-          format: 'json',
-          options: {
-            temperature: 0.3,
-            num_predict: 4096,
-          },
-        }),
-        signal: controller.signal,
-      });
+    if (!parsed) return null;
+    const rawQuestions = Array.isArray(parsed) ? parsed : parsed.questions || parsed.data;
+    if (!Array.isArray(rawQuestions)) return null;
 
-      if (!response.ok) {
-        throw new Error(`Ollama returned HTTP ${response.status}`);
-      }
-
-      const data: any = await response.json();
-      const rawText = data.response;
-      if (!rawText) return null;
-
-      const parsed = JSON.parse(rawText);
-      const rawQuestions = Array.isArray(parsed) ? parsed : parsed.questions || parsed.data;
-      if (!Array.isArray(rawQuestions)) return null;
-
-      return this.sanitizeQuestions(rawQuestions);
-    } finally {
-      clearTimeout(timeout);
-    }
+    return this.sanitizeQuestions(rawQuestions);
   }
 
   private async generateWithLlamaChunked(
-    ollamaHost: string,
     localModel: string,
     jobTitle: string,
     skills: string[],
@@ -340,7 +322,6 @@ Requirements:
     for (let i = 0; i < chunks && collected.length < totalCount; i++) {
       const targetInChunk = Math.min(chunkSize, totalCount - collected.length);
       const chunkQuestions = await this.generateWithOllama(
-        ollamaHost,
         localModel,
         jobTitle,
         skills,
@@ -364,6 +345,7 @@ Requirements:
         (q) =>
           q &&
           typeof q.text === 'string' &&
+          q.text.trim().length > 0 &&
           Array.isArray(q.options) &&
           q.options.length >= 2,
       )
@@ -379,16 +361,22 @@ Requirements:
 
         if (isMultiple) {
           if (Array.isArray(q.correctIndices) && q.correctIndices.length > 0) {
-            correctIndices = q.correctIndices
-              .map((i: any) => Number(i))
-              .filter((i: number) => !isNaN(i) && i >= 0 && i < 4);
+            const unique = new Set<number>(
+              q.correctIndices
+                .map((i: any) => Number(i))
+                .filter((i: number) => Number.isInteger(i) && i >= 0 && i < 4),
+            );
+            correctIndices = Array.from(unique);
           }
           if (!correctIndices || correctIndices.length === 0) {
             correctIndices = [0, 1];
           }
         } else {
           correctIndex =
-            typeof q.correctIndex === 'number' && q.correctIndex >= 0 && q.correctIndex < 4
+            typeof q.correctIndex === 'number' &&
+            Number.isInteger(q.correctIndex) &&
+            q.correctIndex >= 0 &&
+            q.correctIndex < 4
               ? q.correctIndex
               : 0;
         }

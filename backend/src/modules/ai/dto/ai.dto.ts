@@ -3,8 +3,10 @@ import {
   IsBoolean,
   IsIn,
   IsInt,
+  IsMongoId,
   IsNotEmpty,
   IsNumber,
+  IsObject,
   IsOptional,
   IsString,
   Max,
@@ -41,7 +43,7 @@ class DifficultyMixDto {
 }
 
 export class GenerateQuizAiRequestDto implements GenerateQuizAiDto {
-  @IsString()
+  @IsMongoId()
   @IsNotEmpty()
   jobId: string;
 
@@ -52,6 +54,7 @@ export class GenerateQuizAiRequestDto implements GenerateQuizAiDto {
   count?: number;
 
   @IsOptional()
+  @IsObject()
   @ValidateNested()
   @Type(() => DifficultyMixDto)
   difficultyMix?: DifficultyMixDto;
@@ -72,7 +75,7 @@ export class GenerateQuizAiRequestDto implements GenerateQuizAiDto {
 }
 
 export class GenerateCourseAiRequestDto implements GenerateCourseAiDto {
-  @IsString()
+  @IsMongoId()
   @IsNotEmpty()
   jobId: string;
 
@@ -96,7 +99,7 @@ export class GenerateCourseAiRequestDto implements GenerateCourseAiDto {
 }
 
 export class GenerateSkillBriefRequestDto implements GenerateSkillBriefDto {
-  @IsString()
+  @IsMongoId()
   @IsNotEmpty()
   jobId: string;
 

@@ -5,7 +5,11 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { AiGatewayStatusResponse, TokensModelOption } from '@skillverify/shared';
+import {
+  AiEngineProvider,
+  AiGatewayStatusResponse,
+  TokensModelOption,
+} from '@skillverify/shared';
 
 export const CURATED_TOKENS_MODELS: TokensModelOption[] = [
   {
@@ -117,6 +121,7 @@ export interface ChatJsonCompletionResult<T> {
 export class TokensBdGatewayService {
   private readonly logger = new Logger(TokensBdGatewayService.name);
   private statusCache: CachedStatusProbe | null = null;
+  private inFlightProbe: Promise<CachedStatusProbe> | null = null;
   private readonly statusCacheTtlMs = 60_000;
 
   constructor(private readonly configService: ConfigService) {}
@@ -149,6 +154,18 @@ export class TokensBdGatewayService {
 
   isAllowedModel(modelId: string): boolean {
     return CURATED_TOKENS_MODELS.some((m) => m.id === modelId);
+  }
+
+  validateModelIfProvided(provider: AiEngineProvider, model?: string): void {
+    const trimmed = model?.trim();
+    if (!trimmed) return;
+    if (provider === 'auto' || provider === 'tokens-bd') {
+      if (!this.isAllowedModel(trimmed)) {
+        throw new BadRequestException(
+          `RULE-025: Model "${trimmed}" is not in the server-approved Tokens.bd catalog.`,
+        );
+      }
+    }
   }
 
   getDefaultModel(): string {
@@ -211,77 +228,88 @@ export class TokensBdGatewayService {
     if (this.statusCache && this.statusCache.expiresAt > Date.now()) {
       return this.statusCache;
     }
-
-    const apiKey = this.getApiKey();
-    const baseUrl = this.getBaseUrl();
-    const headers = { Authorization: `Bearer ${apiKey}` };
-    const availableIds = new Set<string>();
-    let reachable = false;
-    let planName: string | null = null;
-    let planTier: string | null = null;
-    let walletBalanceUsd: number | null = null;
-    let monthlySpendCapUsd: number | null = null;
-    let warning: string | undefined;
-
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 8000);
-      try {
-        const [modelsRes, usageRes] = await Promise.all([
-          fetch(`${baseUrl}/models`, { headers, signal: controller.signal }),
-          fetch(`${baseUrl}/tokens/usage`, { headers, signal: controller.signal }),
-        ]);
-
-        if (modelsRes.ok) {
-          reachable = true;
-          const modelsJson: any = await modelsRes.json().catch(() => ({}));
-          if (Array.isArray(modelsJson?.data)) {
-            for (const item of modelsJson.data) {
-              if (typeof item?.id === 'string') {
-                availableIds.add(item.id);
-              }
-            }
-          }
-        } else {
-          warning = `Tokens.bd /models returned HTTP ${modelsRes.status}`;
-        }
-
-        if (usageRes.ok) {
-          reachable = true;
-          const usageJson: any = await usageRes.json().catch(() => ({}));
-          planName = usageJson?.plan?.name ?? null;
-          planTier = usageJson?.plan?.tier ?? null;
-          walletBalanceUsd =
-            typeof usageJson?.wallet?.balanceUsd === 'number'
-              ? usageJson.wallet.balanceUsd
-              : null;
-          monthlySpendCapUsd =
-            typeof usageJson?.key?.monthlySpendCapUsd === 'number'
-              ? usageJson.key.monthlySpendCapUsd
-              : null;
-        } else if (!warning) {
-          warning = `Tokens.bd /tokens/usage returned HTTP ${usageRes.status}`;
-        }
-      } finally {
-        clearTimeout(timeout);
-      }
-    } catch (err: any) {
-      warning = `Tokens.bd gateway unreachable (${err?.message || 'network error'})`;
-      this.logger.warn(warning);
+    if (this.inFlightProbe) {
+      return this.inFlightProbe;
     }
 
-    const probe: CachedStatusProbe = {
-      expiresAt: Date.now() + this.statusCacheTtlMs,
-      reachable,
-      availableIds,
-      planName,
-      planTier,
-      walletBalanceUsd,
-      monthlySpendCapUsd,
-      warning,
-    };
-    this.statusCache = probe;
-    return probe;
+    this.inFlightProbe = (async () => {
+      const apiKey = this.getApiKey();
+      const baseUrl = this.getBaseUrl();
+      const headers = { Authorization: `Bearer ${apiKey}` };
+      const availableIds = new Set<string>();
+      let reachable = false;
+      let planName: string | null = null;
+      let planTier: string | null = null;
+      let walletBalanceUsd: number | null = null;
+      let monthlySpendCapUsd: number | null = null;
+      let warning: string | undefined;
+
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 8000);
+        try {
+          const [modelsRes, usageRes] = await Promise.all([
+            fetch(`${baseUrl}/models`, { headers, signal: controller.signal }),
+            fetch(`${baseUrl}/tokens/usage`, { headers, signal: controller.signal }),
+          ]);
+
+          if (modelsRes.ok) {
+            reachable = true;
+            const modelsJson: any = await modelsRes.json().catch(() => ({}));
+            if (Array.isArray(modelsJson?.data)) {
+              for (const item of modelsJson.data) {
+                if (typeof item?.id === 'string') {
+                  availableIds.add(item.id);
+                }
+              }
+            }
+          } else {
+            warning = `Tokens.bd /models returned HTTP ${modelsRes.status}`;
+          }
+
+          if (usageRes.ok) {
+            reachable = true;
+            const usageJson: any = await usageRes.json().catch(() => ({}));
+            planName = usageJson?.plan?.name ?? null;
+            planTier = usageJson?.plan?.tier ?? null;
+            walletBalanceUsd =
+              typeof usageJson?.wallet?.balanceUsd === 'number'
+                ? usageJson.wallet.balanceUsd
+                : null;
+            monthlySpendCapUsd =
+              typeof usageJson?.key?.monthlySpendCapUsd === 'number'
+                ? usageJson.key.monthlySpendCapUsd
+                : null;
+          } else if (!warning) {
+            warning = `Tokens.bd /tokens/usage returned HTTP ${usageRes.status}`;
+          }
+        } finally {
+          clearTimeout(timeout);
+        }
+      } catch (err: any) {
+        warning = `Tokens.bd gateway unreachable (${err?.message || 'network error'})`;
+        this.logger.warn(warning);
+      }
+
+      const probe: CachedStatusProbe = {
+        expiresAt: Date.now() + this.statusCacheTtlMs,
+        reachable,
+        availableIds,
+        planName,
+        planTier,
+        walletBalanceUsd,
+        monthlySpendCapUsd,
+        warning,
+      };
+      this.statusCache = probe;
+      return probe;
+    })();
+
+    try {
+      return await this.inFlightProbe;
+    } finally {
+      this.inFlightProbe = null;
+    }
   }
 
   async chatJsonCompletion<T>(
@@ -300,10 +328,9 @@ export class TokensBdGatewayService {
       );
     }
 
-    const maxCap = Math.min(
-      Number(this.configService.get<string>('TOKENS_MAX_OUTPUT_TOKENS') || 4096),
-      4096,
-    );
+    const rawEnvCap = Number(this.configService.get<string>('TOKENS_MAX_OUTPUT_TOKENS'));
+    const envCap = Number.isFinite(rawEnvCap) && rawEnvCap > 0 ? rawEnvCap : 4096;
+    const maxCap = Math.min(envCap, 4096);
     const maxTokens = Math.min(Math.max(opts.maxTokens || maxCap, 256), maxCap);
     const timeoutMs = opts.timeoutMs || 30_000;
     const baseUrl = this.getBaseUrl();
@@ -390,7 +417,14 @@ export class TokensBdGatewayService {
 
         const rawContent: string = choice?.message?.content || '';
         const cleaned = this.stripJsonFences(rawContent);
-        const parsed = JSON.parse(cleaned) as T;
+        let parsed: T;
+        try {
+          parsed = JSON.parse(cleaned) as T;
+        } catch {
+          throw new ServiceUnavailableException(
+            `Tokens.bd returned malformed JSON (requestId: ${requestId || 'n/a'}).`,
+          );
+        }
 
         return {
           data: parsed,
@@ -421,6 +455,53 @@ export class TokensBdGatewayService {
     }
 
     throw new ServiceUnavailableException('Tokens.bd gateway exhausted retries.');
+  }
+
+  async callOllamaJson<T>(opts: {
+    model: string;
+    systemPrompt: string;
+    userPrompt: string;
+    numPredict?: number;
+    temperature?: number;
+    timeoutMs?: number;
+  }): Promise<T | null> {
+    const { host } = this.getOllamaConfig();
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), opts.timeoutMs || 30_000);
+
+    try {
+      const response = await fetch(`${host}/api/generate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: opts.model,
+          prompt: `${opts.systemPrompt}\n\n${opts.userPrompt}`,
+          stream: false,
+          format: 'json',
+          options: {
+            temperature: opts.temperature ?? 0.3,
+            num_predict: opts.numPredict ?? 4096,
+          },
+        }),
+        signal: controller.signal,
+      });
+
+      if (!response.ok) {
+        throw new ServiceUnavailableException(`Ollama returned HTTP ${response.status}`);
+      }
+
+      const data: any = await response.json();
+      if (!data?.response) return null;
+      const cleaned = this.stripJsonFences(String(data.response));
+      return JSON.parse(cleaned) as T;
+    } catch (err: any) {
+      if (err instanceof ServiceUnavailableException) throw err;
+      throw new ServiceUnavailableException(
+        `Ollama (${opts.model}) failed: ${err?.message || 'unreachable'}`,
+      );
+    } finally {
+      clearTimeout(timeout);
+    }
   }
 
   private stripJsonFences(raw: string): string {
