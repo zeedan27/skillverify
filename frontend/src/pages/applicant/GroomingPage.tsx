@@ -199,22 +199,23 @@ export const GroomingPage: React.FC = () => {
             const isActive = idx === activeModuleIndex;
 
             return (
-              <div
+              <button
+                type="button"
                 key={idx}
                 onClick={() => setActiveModuleIndex(idx)}
-                className={`p-3.5 rounded-base border-2 border-black dark:border-white transition cursor-pointer flex items-center justify-between gap-3 shadow-neo-sm select-none ${
+                className={`w-full text-left p-3.5 rounded-base border-2 border-black dark:border-white transition cursor-pointer flex items-center justify-between gap-3 shadow-neo-sm select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white ${
                   isActive
-                    ? 'bg-main text-black dark:text-white translate-x-1 shadow-neo'
-                    : 'bg-white dark:bg-zinc-900 hover:bg-yellow-50 text-black dark:text-white'
+                    ? 'bg-main text-black translate-x-1 shadow-neo'
+                    : 'bg-white dark:bg-zinc-900 hover:bg-yellow-50 dark:hover:bg-zinc-800 text-black dark:text-white'
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div
                     className={`size-8 rounded-base border-2 border-black dark:border-white flex items-center justify-center shrink-0 ${
                       isCompleted
-                        ? 'bg-success-mint text-black dark:text-white'
+                        ? 'bg-success-mint text-black'
                         : isActive
-                        ? 'bg-black dark:bg-white text-white dark:text-black'
+                        ? 'bg-black text-white'
                         : 'bg-white dark:bg-zinc-900 text-black dark:text-white'
                     }`}
                   >
@@ -229,21 +230,21 @@ export const GroomingPage: React.FC = () => {
                     )}
                   </div>
                   <div className="truncate">
-                    <p className="text-xs font-black truncate text-black dark:text-white">
+                    <p className={`text-xs font-black truncate ${isActive ? 'text-black' : 'text-black dark:text-white'}`}>
                       {mod.title}
                     </p>
-                    <span className="text-[10px] text-black dark:text-white/60 uppercase font-black">
+                    <span className={`text-[10px] uppercase font-black ${isActive ? 'text-black/70' : 'text-black/60 dark:text-white/60'}`}>
                       {mod.type}
                     </span>
                   </div>
                 </div>
 
                 {isCompleted && (
-                  <span className="text-[9px] font-black uppercase bg-success-mint text-black dark:text-white px-1.5 py-0.5 rounded border border-black dark:border-white shrink-0">
+                  <span className="text-[9px] font-black uppercase bg-success-mint text-black px-1.5 py-0.5 rounded border border-black shrink-0">
                     Done
                   </span>
                 )}
-              </div>
+              </button>
             );
           })}
         </div>
@@ -289,7 +290,7 @@ export const GroomingPage: React.FC = () => {
                 ) : null}
 
                 {activeModule.content.text && (
-                  <div className="p-4 rounded-base bg-yellow-50/50 border-2 border-black dark:border-white text-xs font-medium text-black dark:text-white leading-relaxed whitespace-pre-line">
+                  <div className="p-4 rounded-base bg-yellow-50/50 dark:bg-zinc-800/70 border-2 border-black dark:border-white text-xs font-medium text-black dark:text-white leading-relaxed whitespace-pre-line">
                     {activeModule.content.text}
                   </div>
                 )}
@@ -298,7 +299,7 @@ export const GroomingPage: React.FC = () => {
 
             {/* TEXT LESSON */}
             {activeModule.type === CourseModuleType.TEXT && (
-              <div className="text-xs sm:text-sm font-medium text-black dark:text-white/90 leading-relaxed whitespace-pre-line bg-yellow-50/40 p-6 rounded-base border-2 border-black dark:border-white">
+              <div className="text-xs sm:text-sm font-medium text-black/90 dark:text-white/90 leading-relaxed whitespace-pre-line bg-yellow-50/40 dark:bg-zinc-800/70 p-6 rounded-base border-2 border-black dark:border-white">
                 {activeModule.content.text}
               </div>
             )}
@@ -307,20 +308,20 @@ export const GroomingPage: React.FC = () => {
             {activeModule.type === CourseModuleType.FILE && (
               <div className="space-y-4">
                 {activeModule.content.text && (
-                  <p className="text-xs font-bold text-black dark:text-white/80 leading-relaxed">{activeModule.content.text}</p>
+                  <p className="text-xs font-bold text-black/80 dark:text-white/80 leading-relaxed">{activeModule.content.text}</p>
                 )}
 
                 {activeModule.content.fileUrl && (
-                  <div className="p-4 rounded-base bg-yellow-50 border-2 border-black dark:border-white flex items-center justify-between gap-4 shadow-neo-sm">
+                  <div className="p-4 rounded-base bg-yellow-50 text-black border-2 border-black flex items-center justify-between gap-4 shadow-neo-sm">
                     <div className="flex items-center gap-3">
-                      <div className="size-10 rounded-base bg-main border-2 border-black dark:border-white text-black dark:text-white flex items-center justify-center shrink-0 shadow-neo-sm">
+                      <div className="size-10 rounded-base bg-main border-2 border-black text-black flex items-center justify-center shrink-0 shadow-neo-sm">
                         <Download className="w-5 h-5 stroke-[2.5px]" />
                       </div>
                       <div>
-                        <div className="text-xs font-black text-black dark:text-white">
+                        <div className="text-xs font-black text-black">
                           {activeModule.content.fileName || 'Curriculum_Resource.pdf'}
                         </div>
-                        <div className="text-[10px] font-bold text-black dark:text-white/60">Official Employer Study Guide</div>
+                        <div className="text-[10px] font-bold text-black/70">Official Employer Study Guide</div>
                       </div>
                     </div>
 
@@ -328,7 +329,7 @@ export const GroomingPage: React.FC = () => {
                       href={activeModule.content.fileUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="bg-black dark:bg-white text-white dark:text-black font-black px-4 py-2 rounded-base text-xs border-2 border-black dark:border-white shadow-neo-sm hover:translate-x-[1px] hover:translate-y-[1px] transition inline-flex items-center gap-1.5 shrink-0"
+                      className="bg-black text-white font-black px-4 py-2 rounded-base text-xs border-2 border-black shadow-neo-sm hover:translate-x-[1px] hover:translate-y-[1px] transition inline-flex items-center gap-1.5 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
                     >
                       <span>Download File</span>
                       <ExternalLink className="w-3.5 h-3.5 stroke-[2.5px]" />
@@ -340,11 +341,11 @@ export const GroomingPage: React.FC = () => {
 
             {/* Checkpoint Micro-Quiz (RULE-019) */}
             {activeModule.checkpoint?.questions && activeModule.checkpoint.questions.length > 0 && (
-              <div className="p-5 rounded-base bg-green-50 border-2 border-black dark:border-white space-y-4 mt-6 shadow-neo-sm">
+              <div className="p-5 rounded-base bg-green-50 text-black border-2 border-black space-y-4 mt-6 shadow-neo-sm">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <CheckSquare className="w-4 h-4 text-black dark:text-white stroke-[2.5px]" />
-                    <span className="text-xs font-black uppercase tracking-wider text-black dark:text-white">
+                    <CheckSquare className="w-4 h-4 text-black stroke-[2.5px]" />
+                    <span className="text-xs font-black uppercase tracking-wider text-black">
                       Checkpoint Micro-Quiz (RULE-019)
                     </span>
                   </div>
@@ -363,24 +364,26 @@ export const GroomingPage: React.FC = () => {
                         </p>
                         <div className="space-y-2">
                           {cq.options.map((opt, optIdx) => (
-                            <div
+                            <button
+                              type="button"
                               key={optIdx}
+                              aria-pressed={currentAns === optIdx}
                               onClick={() => handleSelectCheckpointAnswer(activeModuleId, cqIdx, optIdx)}
-                              className={`p-3 rounded-base border-2 border-black dark:border-white text-xs font-bold cursor-pointer flex items-center gap-2.5 transition select-none ${
+                              className={`w-full text-left p-3 rounded-base border-2 border-black dark:border-white text-xs font-bold cursor-pointer flex items-center gap-2.5 transition select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white ${
                                 currentAns === optIdx
-                                  ? 'bg-main text-black dark:text-white shadow-neo-sm translate-x-1'
-                                  : 'bg-white dark:bg-zinc-900 hover:bg-yellow-50 text-black dark:text-white shadow-neo-sm'
+                                  ? 'bg-main text-black shadow-neo-sm translate-x-1'
+                                  : 'bg-white dark:bg-zinc-900 hover:bg-yellow-50 dark:hover:bg-zinc-800 text-black dark:text-white shadow-neo-sm'
                               }`}
                             >
                               <div
-                                className={`size-4 rounded-full border-2 border-black dark:border-white flex items-center justify-center shrink-0 ${
-                                  currentAns === optIdx ? 'bg-black dark:bg-white' : 'bg-white dark:bg-zinc-900'
+                                className={`size-4 rounded-full border-2 border-black flex items-center justify-center shrink-0 ${
+                                  currentAns === optIdx ? 'bg-black' : 'bg-white dark:bg-zinc-800'
                                 }`}
                               >
-                                {currentAns === optIdx && <div className="size-1.5 rounded-full bg-white dark:bg-zinc-900" />}
+                                {currentAns === optIdx && <div className="size-1.5 rounded-full bg-white" />}
                               </div>
                               <span>{opt}</span>
-                            </div>
+                            </button>
                           ))}
                         </div>
                       </div>

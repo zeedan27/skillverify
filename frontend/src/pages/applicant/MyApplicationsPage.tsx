@@ -242,10 +242,10 @@ export const MyApplicationsPage: React.FC = () => {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b-2 border-dashed border-black dark:border-white/20">
                 <div>
                   <div className="flex items-center gap-2 mb-1.5">
-                    <span className="text-xs font-black text-black dark:text-white uppercase tracking-wider bg-yellow-200 border border-black dark:border-white px-2.5 py-0.5 rounded-sm">
+                    <span className="text-xs font-black text-black uppercase tracking-wider bg-yellow-200 border border-black px-2.5 py-0.5 rounded-sm">
                       {app.companyName}
                     </span>
-                    <div className="flex items-center gap-1 text-xs font-bold text-black dark:text-white/60">
+                    <div className="flex items-center gap-1 text-xs font-bold text-black/65 dark:text-white/70">
                       <MapPin className="w-3 h-3 text-black dark:text-white" />
                       <span>{app.location}</span>
                     </div>
@@ -260,14 +260,14 @@ export const MyApplicationsPage: React.FC = () => {
 
               {/* Progress & Scores Breakdown */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs font-bold">
-                <div className="bg-yellow-50/60 rounded-base p-3.5 border-2 border-black dark:border-white shadow-neo-sm">
-                  <span className="text-black dark:text-white/60 font-black block mb-1 uppercase text-[10px]">Assessment Performance</span>
-                  <div className="flex items-center gap-2">
+                <div className="bg-yellow-50/60 dark:bg-zinc-800/70 rounded-base p-3.5 border-2 border-black dark:border-white shadow-neo-sm">
+                  <span className="text-black/65 dark:text-white/70 font-black block mb-1 uppercase text-[10px]">Assessment Performance</span>
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="font-black text-black dark:text-white text-sm">
                       Attempts: {app.attempts.length}/2
                     </span>
                     {app.latestScore !== null && (
-                      <span className="font-black text-black dark:text-white bg-main border border-black dark:border-white px-2 py-0.5 rounded-sm">
+                      <span className="font-black text-black bg-main border border-black px-2 py-0.5 rounded-sm">
                         Latest: {app.latestScore}% (Pass: {app.passingScore}%)
                       </span>
                     )}
@@ -275,9 +275,9 @@ export const MyApplicationsPage: React.FC = () => {
                 </div>
 
                 {app.courseProgress && (
-                  <div className="bg-yellow-50/60 rounded-base p-3.5 border-2 border-black dark:border-white shadow-neo-sm sm:col-span-2">
+                  <div className="bg-yellow-50/60 dark:bg-zinc-800/70 rounded-base p-3.5 border-2 border-black dark:border-white shadow-neo-sm sm:col-span-2">
                     <div className="flex items-center justify-between mb-1.5 font-black text-xs">
-                      <span className="text-black dark:text-white/70">
+                      <span className="text-black/75 dark:text-white/75">
                         Grooming Course Progress ({app.courseProgress.completedCount}/{app.courseProgress.totalCount} Modules)
                       </span>
                       <span className="text-black dark:text-white">{app.courseProgress.percent}%</span>
@@ -296,18 +296,18 @@ export const MyApplicationsPage: React.FC = () => {
 
               {/* Interview Invitation Banner */}
               {pipelineDetails[app.jobId]?.interview && (
-                <div className="bg-green-100 border-2 border-black dark:border-white rounded-base p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-neo-sm">
+                <div className="bg-green-100 text-black border-2 border-black rounded-base p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-neo-sm">
                   <div className="flex items-start gap-3">
-                    <div className="size-9 rounded-base bg-white dark:bg-zinc-900 border-2 border-black dark:border-white text-black dark:text-white flex items-center justify-center shrink-0 shadow-neo-sm">
+                    <div className="size-9 rounded-base bg-white border-2 border-black text-black flex items-center justify-center shrink-0 shadow-neo-sm">
                       <Calendar className="w-5 h-5 stroke-[2.5px]" />
                     </div>
                     <div>
-                      <h4 className="text-xs font-black text-black dark:text-white uppercase">Interview Scheduled!</h4>
-                      <p className="text-xs text-black dark:text-white font-bold mt-0.5">
+                      <h4 className="text-xs font-black text-black uppercase">Interview Scheduled!</h4>
+                      <p className="text-xs text-black font-bold mt-0.5">
                         {new Date(pipelineDetails[app.jobId].interview.scheduledAt).toLocaleString()} ({pipelineDetails[app.jobId].interview.durationMins} mins)
                       </p>
                       {pipelineDetails[app.jobId].interview.notes && (
-                        <p className="text-[11px] text-black dark:text-white/70 mt-1 italic">
+                        <p className="text-[11px] text-black/75 mt-1 italic">
                           "{pipelineDetails[app.jobId].interview.notes}"
                         </p>
                       )}
@@ -317,7 +317,7 @@ export const MyApplicationsPage: React.FC = () => {
                     href={pipelineDetails[app.jobId].interview.meetingLink}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-main border-2 border-black dark:border-white text-black dark:text-white font-black rounded-base text-xs shadow-neo-sm hover:translate-x-[1px] hover:translate-y-[1px] transition shrink-0"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-main border-2 border-black text-black font-black rounded-base text-xs shadow-neo-sm hover:translate-x-[1px] hover:translate-y-[1px] transition shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
                   >
                     <Video className="w-4 h-4 stroke-[2.5px]" />
                     <span>Join Meeting</span>
@@ -328,18 +328,18 @@ export const MyApplicationsPage: React.FC = () => {
 
               {/* Offer Letter Banner */}
               {pipelineDetails[app.jobId]?.offer && (
-                <div className="bg-yellow-200 border-2 border-black dark:border-white rounded-base p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-neo-sm">
+                <div className="bg-yellow-200 text-black border-2 border-black rounded-base p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-neo-sm">
                   <div className="flex items-start gap-3">
-                    <div className="size-9 rounded-base bg-white dark:bg-zinc-900 border-2 border-black dark:border-white text-black dark:text-white flex items-center justify-center shrink-0 shadow-neo-sm">
+                    <div className="size-9 rounded-base bg-white border-2 border-black text-black flex items-center justify-center shrink-0 shadow-neo-sm">
                       <DollarSign className="w-5 h-5 stroke-[2.5px]" />
                     </div>
                     <div>
-                      <h4 className="text-xs font-black text-black dark:text-white uppercase">Official Offer Extended! 🎉</h4>
-                      <p className="text-xs text-black dark:text-white font-bold mt-0.5">
+                      <h4 className="text-xs font-black text-black uppercase">Official Offer Extended! 🎉</h4>
+                      <p className="text-xs text-black font-bold mt-0.5">
                         Compensation: {pipelineDetails[app.jobId].offer.salary.amount.toLocaleString()} {pipelineDetails[app.jobId].offer.salary.currency} • Start Date: {new Date(pipelineDetails[app.jobId].offer.startDate).toLocaleDateString()}
                       </p>
                       {pipelineDetails[app.jobId].offer.terms && (
-                        <p className="text-[11px] text-black dark:text-white/70 mt-1 font-medium">
+                        <p className="text-[11px] text-black/75 mt-1 font-medium">
                           Terms: {pipelineDetails[app.jobId].offer.terms}
                         </p>
                       )}
@@ -350,7 +350,7 @@ export const MyApplicationsPage: React.FC = () => {
 
               {/* Action Buttons */}
               <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-                <span className="text-[11px] text-black dark:text-white/50 font-bold">
+                <span className="text-[11px] text-black/60 dark:text-white/60 font-bold">
                   Last activity: {new Date(app.updatedAt).toLocaleDateString()}
                 </span>
 
@@ -367,7 +367,7 @@ export const MyApplicationsPage: React.FC = () => {
                               partnerName: app.companyName,
                             })
                           }
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white dark:bg-zinc-900 border-2 border-black dark:border-white text-black dark:text-white font-black rounded-base text-xs shadow-neo-sm hover:translate-x-[1px] hover:translate-y-[1px] transition"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white dark:bg-zinc-900 border-2 border-black dark:border-white text-black dark:text-white font-black rounded-base text-xs shadow-neo-sm hover:translate-x-[1px] hover:translate-y-[1px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
                         >
                           <MessageSquare className="w-3.5 h-3.5 stroke-[2.5px]" />
                           <span>Message Employer</span>
@@ -375,9 +375,9 @@ export const MyApplicationsPage: React.FC = () => {
                       )}
                       <Link
                         to={`/leaderboard/${app.jobId}`}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-yellow-200 border-2 border-black dark:border-white text-black dark:text-white font-black rounded-base text-xs shadow-neo-sm hover:translate-x-[1px] hover:translate-y-[1px] transition"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-yellow-200 border-2 border-black text-black font-black rounded-base text-xs shadow-neo-sm hover:translate-x-[1px] hover:translate-y-[1px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
                       >
-                        <Trophy className="w-3.5 h-3.5 text-black dark:text-white stroke-[2.5px]" />
+                        <Trophy className="w-3.5 h-3.5 text-black stroke-[2.5px]" />
                         <span>My Rank</span>
                       </Link>
                       <Link to="/cv-preview">

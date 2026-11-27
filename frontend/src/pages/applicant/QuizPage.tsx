@@ -342,18 +342,18 @@ export const QuizPage: React.FC = () => {
         >
           <div className="text-center space-y-3">
             {result.passed ? (
-              <div className="size-16 rounded-full bg-success-mint border-3 border-black dark:border-white text-black dark:text-white flex items-center justify-center mx-auto shadow-neo-sm -rotate-3">
+              <div className="size-16 rounded-full bg-success-mint border-3 border-black text-black flex items-center justify-center mx-auto shadow-neo-sm -rotate-3">
                 <CheckCircle2 className="w-10 h-10 stroke-[2.5px]" />
               </div>
             ) : (
-              <div className="size-16 rounded-full bg-alert-red border-3 border-black dark:border-white text-white dark:text-black flex items-center justify-center mx-auto shadow-neo-sm rotate-3">
+              <div className="size-16 rounded-full bg-alert-red border-3 border-black text-white flex items-center justify-center mx-auto shadow-neo-sm rotate-3">
                 <XCircle className="w-10 h-10 stroke-[2.5px]" />
               </div>
             )}
             <h1 className="text-2xl sm:text-3xl font-black text-black dark:text-white">
               {result.passed ? 'Skill Verified & Passed!' : 'Skill Threshold Not Met'}
             </h1>
-            <p className="text-xs sm:text-sm font-bold text-black dark:text-white/70 max-w-md mx-auto">
+            <p className="text-xs sm:text-sm font-bold text-black/75 dark:text-white/75 max-w-md mx-auto">
               {result.passed
                 ? 'Congratulations! You passed the gatekeeper assessment and qualified for the hiring pipeline.'
                 : 'You did not achieve the required threshold. Complete the grooming course to unlock your final attempt.'}
@@ -361,20 +361,20 @@ export const QuizPage: React.FC = () => {
           </div>
 
           {/* Score Card */}
-          <div className="grid grid-cols-3 gap-3 p-4 bg-yellow-50 rounded-base border-2 border-black dark:border-white shadow-neo-sm text-center">
+          <div className="grid grid-cols-3 gap-3 p-4 bg-yellow-50 text-black rounded-base border-2 border-black shadow-neo-sm text-center">
             <div>
-              <div className="text-xs text-black dark:text-white font-black uppercase">Your Score</div>
-              <div className="text-3xl font-black text-black dark:text-white mt-0.5">{result.score}%</div>
+              <div className="text-xs text-black font-black uppercase">Your Score</div>
+              <div className="text-3xl font-black text-black mt-0.5">{result.score}%</div>
             </div>
             <div>
-              <div className="text-xs text-black dark:text-white font-black uppercase">Passing Score</div>
-              <div className="text-3xl font-black text-black dark:text-white mt-0.5">{quiz.passingScore}%</div>
+              <div className="text-xs text-black font-black uppercase">Passing Score</div>
+              <div className="text-3xl font-black text-black mt-0.5">{quiz.passingScore}%</div>
             </div>
             <div>
-              <div className="text-xs text-black dark:text-white font-black uppercase">Status</div>
+              <div className="text-xs text-black font-black uppercase">Status</div>
               <div
                 className={`text-2xl sm:text-3xl font-black mt-0.5 ${
-                  result.passed ? 'text-green-700' : 'text-alert-red'
+                  result.passed ? 'text-green-700' : 'text-red-700'
                 }`}
               >
                 {result.passed ? 'PASS' : 'FAIL'}
@@ -384,9 +384,9 @@ export const QuizPage: React.FC = () => {
 
           {/* Question Review (RULE-012) */}
           {result.breakdown && result.breakdown.length > 0 && (
-            <div className="space-y-4 pt-4 border-t-2 border-dashed border-black dark:border-white/20">
+            <div className="space-y-4 pt-4 border-t-2 border-dashed border-black/20 dark:border-white/20">
               <h3 className="text-sm font-black text-black dark:text-white uppercase tracking-wider">
-                Question Review & Rationale
+                Question Review &amp; Rationale
               </h3>
               <div className="space-y-3">
                 {result.breakdown.map((item, idx) => {
@@ -394,30 +394,30 @@ export const QuizPage: React.FC = () => {
                   return (
                     <div
                       key={idx}
-                      className={`p-4 rounded-base border-2 border-black dark:border-white text-xs font-bold ${
+                      className={`p-4 rounded-base border-2 border-black text-xs font-bold text-black ${
                         item.isCorrect
                           ? 'bg-green-50 shadow-neo-sm'
                           : 'bg-red-50 shadow-neo-sm'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <div className="font-black text-black dark:text-white">
+                        <div className="font-black text-black">
                           Question {idx + 1}: {q ? q.text : 'Assessment Item'}
                         </div>
                         {item.isCorrect ? (
-                          <span className="text-[10px] font-black text-black dark:text-white bg-success-mint border border-black dark:border-white px-2 py-0.5 rounded shrink-0">
+                          <span className="text-[10px] font-black text-black bg-success-mint border border-black px-2 py-0.5 rounded shrink-0">
                             Correct
                           </span>
                         ) : (
-                          <span className="text-[10px] font-black text-white dark:text-black bg-alert-red border border-black dark:border-white px-2 py-0.5 rounded shrink-0">
+                          <span className="text-[10px] font-black text-white bg-alert-red border border-black px-2 py-0.5 rounded shrink-0">
                             Incorrect
                           </span>
                         )}
                       </div>
 
                       {item.explanation && (
-                        <div className="mt-2 text-black dark:text-white/80 bg-white dark:bg-zinc-900 p-3 rounded border-2 border-black dark:border-white font-medium">
-                          <strong className="text-black dark:text-white font-black">Explanation: </strong>
+                        <div className="mt-2 text-black/85 bg-white p-3 rounded border-2 border-black font-medium">
+                          <strong className="text-black font-black">Explanation: </strong>
                           {item.explanation}
                         </div>
                       )}
@@ -429,10 +429,11 @@ export const QuizPage: React.FC = () => {
           )}
 
           {/* Actions */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-6 border-t-2 border-dashed border-black dark:border-white/20">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-6 border-t-2 border-dashed border-black/20 dark:border-white/20">
             <button
+              type="button"
               onClick={() => navigate('/jobs')}
-              className="text-xs font-black text-black dark:text-white hover:underline"
+              className="text-xs font-black text-black dark:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white rounded px-1"
             >
               Browse Other Openings
             </button>
@@ -466,20 +467,21 @@ export const QuizPage: React.FC = () => {
     <div className="max-w-3xl mx-auto px-4 py-6">
       {/* Integrity Alert Banner */}
       {integrityCount > 0 && (
-        <div className="mb-4 p-3.5 bg-red-100 border-2 border-black dark:border-white rounded-base flex items-center justify-between text-black dark:text-white text-xs font-black shadow-neo-sm animate-pulse">
+        <div className="mb-4 p-3.5 bg-red-100 border-2 border-black rounded-base flex items-center justify-between text-black text-xs font-black shadow-neo-sm animate-pulse">
           <div className="flex items-center gap-2">
             <ShieldAlert className="w-5 h-5 text-alert-red shrink-0 stroke-[2.5px]" />
             <span>{lastIntegrityWarning || `${integrityCount} integrity warning(s) logged during assessment.`}</span>
           </div>
           {!isFullscreen && (
             <button
+              type="button"
               onClick={() => {
                 if (document.documentElement.requestFullscreen) {
                   document.documentElement.requestFullscreen().catch(() => {});
                   setIsFullscreen(true);
                 }
               }}
-              className="px-3 py-1 bg-black dark:bg-white text-white dark:text-black rounded border border-black dark:border-white text-[11px] font-black shrink-0 hover:bg-neutral-800"
+              className="px-3 py-1 bg-black text-white rounded border border-black text-[11px] font-black shrink-0 hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
             >
               Restore Fullscreen
             </button>
@@ -489,23 +491,23 @@ export const QuizPage: React.FC = () => {
 
       <div className="bg-white dark:bg-zinc-900 rounded-base p-6 sm:p-8 border-4 border-black dark:border-white shadow-neo-lg space-y-6">
         {/* Sticky Header with Timer */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b-2 border-dashed border-black dark:border-white/20">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b-2 border-dashed border-black/20 dark:border-white/20">
           <div>
             <NeoBadge variant="yellow" slanted="-rotate-1" size="sm" className="mb-1">
               Gatekeeper Verification
             </NeoBadge>
             <h1 className="text-xl font-black text-black dark:text-white mt-1">Role Assessment</h1>
-            <p className="text-xs font-bold text-black dark:text-white/60">
+            <p className="text-xs font-bold text-black/65 dark:text-white/70">
               Answer all {quiz.questions.length} questions. Questions marked with checkboxes allow multiple answers.
             </p>
           </div>
 
           {timeLeft !== null && (
             <div
-              className={`flex items-center gap-2 px-4 py-2 rounded-base border-2 border-black dark:border-white font-mono font-black text-xs sm:text-sm shadow-neo-sm ${
+              className={`flex items-center gap-2 px-4 py-2 rounded-base border-2 border-black font-mono font-black text-xs sm:text-sm shadow-neo-sm ${
                 timeLeft < 180
-                  ? 'bg-alert-red text-white dark:text-black animate-pulse'
-                  : 'bg-main text-black dark:text-white'
+                  ? 'bg-alert-red text-white animate-pulse'
+                  : 'bg-main text-black'
               }`}
             >
               <Clock className="w-4 h-4 stroke-[3px]" />
@@ -515,7 +517,7 @@ export const QuizPage: React.FC = () => {
         </div>
 
         {error && (
-          <div className="p-3 bg-red-100 border-2 border-black dark:border-white text-black dark:text-white text-xs rounded-base font-bold">
+          <div role="alert" className="p-3 bg-red-100 border-2 border-black text-black text-xs rounded-base font-bold">
             {error}
           </div>
         )}
@@ -527,7 +529,7 @@ export const QuizPage: React.FC = () => {
             const userAns = selectedAnswers[qIdx];
 
             return (
-              <div key={qIdx} className="p-5 rounded-base border-2 border-black dark:border-white bg-slate-50 space-y-3 shadow-neo-sm">
+              <div key={qIdx} className="p-5 rounded-base border-2 border-black dark:border-white bg-slate-50 dark:bg-zinc-800/80 space-y-3 shadow-neo-sm">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-black text-black dark:text-white uppercase">
@@ -535,12 +537,12 @@ export const QuizPage: React.FC = () => {
                     </span>
                     {question.difficulty && (
                       <span
-                        className={`text-[10px] font-black px-2 py-0.5 rounded border border-black dark:border-white uppercase tracking-wider ${
+                        className={`text-[10px] font-black px-2 py-0.5 rounded border border-black uppercase tracking-wider ${
                           question.difficulty === 'hard'
-                            ? 'bg-red-200 text-black dark:text-white'
+                            ? 'bg-red-200 text-black'
                             : question.difficulty === 'medium'
-                            ? 'bg-yellow-200 text-black dark:text-white'
-                            : 'bg-green-200 text-black dark:text-white'
+                            ? 'bg-yellow-200 text-black'
+                            : 'bg-green-200 text-black'
                         }`}
                       >
                         {question.difficulty}
@@ -561,20 +563,22 @@ export const QuizPage: React.FC = () => {
                       : userAns === optIdx;
 
                     return (
-                      <div
+                      <button
+                        type="button"
                         key={optIdx}
+                        aria-pressed={isSelected}
                         onClick={() =>
                           isMulti ? handleMultiSelect(qIdx, optIdx) : handleSingleSelect(qIdx, optIdx)
                         }
-                        className={`flex items-center gap-3 p-3.5 rounded-base border-2 border-black dark:border-white transition cursor-pointer select-none font-bold text-xs ${
+                        className={`w-full text-left flex items-center gap-3 p-3.5 rounded-base border-2 border-black dark:border-white transition cursor-pointer select-none font-bold text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white ${
                           isSelected
-                            ? 'bg-main text-black dark:text-white shadow-neo-sm translate-x-1'
-                            : 'bg-white dark:bg-zinc-900 hover:bg-yellow-50 text-black dark:text-white shadow-neo-sm hover:translate-x-[1px]'
+                            ? 'bg-main text-black shadow-neo-sm translate-x-1'
+                            : 'bg-white dark:bg-zinc-900 hover:bg-yellow-50 dark:hover:bg-zinc-800 text-black dark:text-white shadow-neo-sm hover:translate-x-[1px]'
                         }`}
                       >
                         <div
-                          className={`w-5 h-5 rounded flex items-center justify-center shrink-0 border-2 border-black dark:border-white ${
-                            isSelected ? 'bg-black dark:bg-white text-white dark:text-black' : 'bg-white dark:bg-zinc-900 text-transparent'
+                          className={`w-5 h-5 rounded flex items-center justify-center shrink-0 border-2 border-black ${
+                            isSelected ? 'bg-black text-white' : 'bg-white dark:bg-zinc-800 text-transparent'
                           }`}
                         >
                           {isMulti ? (
@@ -584,7 +588,7 @@ export const QuizPage: React.FC = () => {
                           )}
                         </div>
                         <span className="flex-1">{opt}</span>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>

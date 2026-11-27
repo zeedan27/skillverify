@@ -389,9 +389,14 @@ export const ApplicantProfilePage: React.FC = () => {
             </div>
             <div className="flex flex-wrap gap-2">
               {profile?.skills?.map((skill: string, i: number) => (
-                <span key={i} className="inline-flex items-center gap-1.5 text-xs font-black bg-yellow-200 text-black dark:text-white border-2 border-black dark:border-white px-3 py-1 rounded-sm shadow-neo-sm">
+                <span key={i} className="inline-flex items-center gap-1.5 text-xs font-black bg-yellow-200 text-black border-2 border-black px-3 py-1 rounded-sm shadow-neo-sm">
                   {skill}
-                  <button type="button" onClick={() => removeSkill(skill)} className="text-black dark:text-white/60 hover:text-alert-red ml-1">
+                  <button
+                    type="button"
+                    aria-label={`Remove ${skill}`}
+                    onClick={() => removeSkill(skill)}
+                    className="text-black/70 hover:text-alert-red ml-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black rounded"
+                  >
                     <Trash2 className="w-3.5 h-3.5 stroke-[2.5px]" />
                   </button>
                 </span>
@@ -400,7 +405,7 @@ export const ApplicantProfilePage: React.FC = () => {
           </div>
 
           {/* Verified Skill Badges (RULE-020) */}
-          <div className="pt-4 border-t-2 border-dashed border-black dark:border-white/20">
+          <div className="pt-4 border-t-2 border-dashed border-black/20 dark:border-white/20">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-black dark:text-white stroke-[2.5px]" />
@@ -412,7 +417,7 @@ export const ApplicantProfilePage: React.FC = () => {
             </div>
 
             {badges.length === 0 ? (
-              <div className="p-4 rounded-base bg-yellow-50 border-2 border-black dark:border-white border-dashed text-center text-xs font-bold text-black dark:text-white/60">
+              <div className="p-4 rounded-base bg-yellow-50 dark:bg-zinc-800 border-2 border-black dark:border-white border-dashed text-center text-xs font-bold text-black/70 dark:text-white/75">
                 Pass job circular assessments to earn certified Gold, Silver, and Bronze skill badges.
               </div>
             ) : (
@@ -420,27 +425,27 @@ export const ApplicantProfilePage: React.FC = () => {
                 {badges.map((b, idx) => (
                   <div
                     key={idx}
-                    className={`p-4 rounded-base border-3 border-black dark:border-white shadow-neo-sm flex flex-col justify-between ${
+                    className={`p-4 rounded-base border-3 border-black shadow-neo-sm flex flex-col justify-between ${
                       b.tier === 'gold'
-                        ? 'bg-yellow-200 text-black dark:text-white'
+                        ? 'bg-yellow-200 text-black'
                         : b.tier === 'silver'
-                        ? 'bg-slate-100 text-black dark:text-white'
-                        : 'bg-amber-100 text-black dark:text-white'
+                        ? 'bg-slate-100 text-black'
+                        : 'bg-amber-100 text-black'
                     }`}
                   >
                     <div>
                       <div className="flex items-center justify-between gap-1 mb-1.5">
-                        <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-sm bg-black dark:bg-white text-white dark:text-black">
+                        <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-sm bg-black text-white">
                           {b.tier} tier
                         </span>
-                        <span className="text-sm font-black">{b.score}%</span>
+                        <span className="text-sm font-black text-black">{b.score}%</span>
                       </div>
-                      <h4 className="text-xs font-black truncate">{b.skill}</h4>
-                      <p className="text-[10px] font-bold text-black dark:text-white/60 truncate">{b.jobTitle} • {b.companyName}</p>
+                      <h4 className="text-xs font-black truncate text-black">{b.skill}</h4>
+                      <p className="text-[10px] font-bold text-black/70 truncate">{b.jobTitle} • {b.companyName}</p>
                     </div>
 
-                    <div className="mt-3 pt-2 border-t border-black dark:border-white/20 flex items-center justify-between text-[10px]">
-                      <span className="text-black dark:text-white font-mono font-black tracking-wider">{b.verifyCode}</span>
+                    <div className="mt-3 pt-2 border-t border-black/20 flex items-center justify-between text-[10px]">
+                      <span className="text-black font-mono font-black tracking-wider">{b.verifyCode}</span>
                       <span className="text-[10px] text-green-800 font-black">✓ Valid</span>
                     </div>
                   </div>
@@ -450,7 +455,7 @@ export const ApplicantProfilePage: React.FC = () => {
           </div>
 
           {/* Work Experience Section */}
-          <div className="space-y-4 pt-4 border-t-2 border-dashed border-black dark:border-white/20">
+          <div className="space-y-4 pt-4 border-t-2 border-dashed border-black/20 dark:border-white/20">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Briefcase className="w-4 h-4 text-black dark:text-white stroke-[2.5px]" />
@@ -468,12 +473,12 @@ export const ApplicantProfilePage: React.FC = () => {
             </div>
 
             {(!profile?.experience || profile.experience.length === 0) ? (
-              <p className="text-xs font-bold text-black dark:text-white/60 italic bg-yellow-50 p-4 rounded-base border-2 border-black dark:border-white text-center">
+              <p className="text-xs font-bold text-black/70 dark:text-white/75 italic bg-yellow-50 dark:bg-zinc-800 p-4 rounded-base border-2 border-black dark:border-white text-center">
                 No work experience added yet. Add past employment to enrich your verified CV.
               </p>
             ) : (
               profile.experience.map((exp: WorkExperience, idx: number) => (
-                <div key={idx} className="p-4 rounded-base border-2 border-black dark:border-white bg-slate-50 space-y-3 shadow-neo-sm">
+                <div key={idx} className="p-4 rounded-base border-2 border-black dark:border-white bg-slate-50 dark:bg-zinc-800 space-y-3 shadow-neo-sm">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-black text-black dark:text-white">Role #{idx + 1}</span>
                     <button
@@ -560,12 +565,12 @@ export const ApplicantProfilePage: React.FC = () => {
             </div>
 
             {(!profile?.education || profile.education.length === 0) ? (
-              <p className="text-xs font-bold text-black dark:text-white/60 italic bg-yellow-50 p-4 rounded-base border-2 border-black dark:border-white text-center">
+              <p className="text-xs font-bold text-black/70 dark:text-white/75 italic bg-yellow-50 dark:bg-zinc-800 p-4 rounded-base border-2 border-black dark:border-white text-center">
                 No education added yet. Add your university or certifications.
               </p>
             ) : (
               profile.education.map((edu: Education, idx: number) => (
-                <div key={idx} className="p-4 rounded-base border-2 border-black dark:border-white bg-slate-50 space-y-3 shadow-neo-sm">
+                <div key={idx} className="p-4 rounded-base border-2 border-black dark:border-white bg-slate-50 dark:bg-zinc-800 space-y-3 shadow-neo-sm">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-black text-black dark:text-white">Credential #{idx + 1}</span>
                     <button
@@ -657,8 +662,9 @@ export const ApplicantProfilePage: React.FC = () => {
 
         {passwordStatus && (
           <div
-            className={`mt-4 p-3.5 rounded-base text-xs font-black border-2 border-black dark:border-white shadow-neo-sm ${
-              passwordStatus.isError ? 'bg-red-100 text-black dark:text-white' : 'bg-success-mint text-black dark:text-white'
+            role="alert"
+            className={`mt-4 p-3.5 rounded-base text-xs font-black border-2 border-black shadow-neo-sm ${
+              passwordStatus.isError ? 'bg-red-100 text-black' : 'bg-success-mint text-black'
             }`}
           >
             {passwordStatus.message}
