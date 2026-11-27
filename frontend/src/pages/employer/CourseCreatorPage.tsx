@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../../api/client';
-import { CourseModuleType } from '@skillverify/shared';
+import { CourseModuleType, GeneratedCourseResponse } from '@skillverify/shared';
 import {
   Plus,
   Trash2,
@@ -13,10 +13,12 @@ import {
   HelpCircle,
   Loader2,
   BookOpen,
+  Sparkles,
 } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { NeoButton } from '../../components/ui/NeoButton';
 import { NeoBadge } from '../../components/ui/NeoBadge';
+import { AiCourseGeneratorModal } from '../../components/course/AiCourseGeneratorModal';
 
 interface CheckpointQuestion {
   text: string;
@@ -104,6 +106,7 @@ export const CourseCreatorPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [isEditingExisting, setIsEditingExisting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showAiModal, setShowAiModal] = useState(false);
 
   useEffect(() => {
     if (!jobId) return;
@@ -248,6 +251,51 @@ export const CourseCreatorPage: React.FC = () => {
     }
   };
 
+  const handleAiCourseImport = (
+    draft: GeneratedCourseResponse,
+    mode: 'replace' | 'append',
+  ) => {
+    const imported: LocalModule[] = draft.modules.map((m, idx) => ({
+      title: m.title,
+      type: m.type || CourseModuleType.TEXT,
+      order: idx + 1,
+      content: {
+        text: m.content?.text || '',
+        fileUrl: m.content?.fileUrl || '',
+        fileName: m.content?.fileName || '',
+        durationSeconds: m.content?.durationSeconds,
+      },
+      hasCheckpoint: Boolean(m.checkpoint?.questions?.length),
+      checkpoint: m.checkpoint?.questions?.length
+        ? {
+            minCorrect: m.checkpoint.minCorrect || 1,
+            questions: m.checkpoint.questions.map((q) => ({
+              text: q.text,
+              options: q.options.length === 4 ? q.options : [...q.options, '', '', '', ''].slice(0, 4),
+              correctIndex: typeof q.correctIndex === 'number' ? q.correctIndex : 0,
+              explanation: q.explanation || '',
+            })),
+          }
+        : undefined,
+    }));
+
+    if (mode === 'replace') {
+      if (draft.title) setTitle(draft.title);
+      if (draft.description) setDescription(draft.description);
+      setModules(imported);
+    } else {
+      const merged = [...modules, ...imported].map((m, idx) => ({
+        ...m,
+        order: idx + 1,
+      }));
+      setModules(merged);
+    }
+
+    toast.success(
+      `Imported ${imported.length} draft modules (${draft.source}). Review content and checkpoints before publishing (RULE-024).`,
+    );
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (modules.length === 0) {
@@ -345,8 +393,22 @@ export const CourseCreatorPage: React.FC = () => {
                 Construct remediation study modules. Candidates who fail attempt 1 must complete this course and pass all checkpoint micro-quizzes to unlock their final attempt (RULE-003 & RULE-019).
               </p>
             </div>
-            <div className="hidden sm:flex w-12 h-12 rounded-xl bg-neo-yellow border-2 border-black dark:border-white items-center justify-center shadow-neo">
-              <BookOpen className="w-6 h-6 text-black dark:text-white" />
+            <div className="flex items-center gap-3">
+              {jobId && (
+                <NeoButton
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setShowAiModal(true)}
+                  className="inline-flex items-center gap-1.5"
+                >
+                  <Sparkles className="w-4 h-4 text-black" />
+                  <span>Generate Course Draft</span>
+                </NeoButton>
+              )}
+              <div className="hidden sm:flex w-12 h-12 rounded-xl bg-neo-yellow border-2 border-black dark:border-white items-center justify-center shadow-neo">
+                <BookOpen className="w-6 h-6 text-black" />
+              </div>
             </div>
           </div>
 
@@ -646,6 +708,14 @@ export const CourseCreatorPage: React.FC = () => {
           </form>
         </div>
       </div>
+
+      {showAiModal && jobId && (
+        <AiCourseGeneratorModal
+          jobId={jobId}
+          onClose={() => setShowAiModal(false)}
+          onImport={handleAiCourseImport}
+        />
+      )}
     </div>
   );
 };
