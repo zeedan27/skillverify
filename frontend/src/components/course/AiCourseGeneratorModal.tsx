@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AiEngineProvider,
   GeneratedCourseResponse,
@@ -38,6 +38,27 @@ export const AiCourseGeneratorModal: React.FC<Props> = ({
   const [generating, setGenerating] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [result, setResult] = useState<GeneratedCourseResponse | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const previousActive = document.activeElement as HTMLElement | null;
+    closeButtonRef.current?.focus();
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      previousActive?.focus?.();
+    };
+  }, [onClose]);
+
+  const hasModules = Boolean(
+    result && Array.isArray(result.modules) && result.modules.length > 0,
+  );
 
   const handleGenerate = async () => {
     try {
@@ -50,7 +71,7 @@ export const AiCourseGeneratorModal: React.FC<Props> = ({
         moduleCount: Number(moduleCount),
         includeCheckpoints,
         provider,
-        ...(model ? { model } : {}),
+        ...(model && (provider === 'auto' || provider === 'tokens-bd') ? { model } : {}),
       });
 
       setResult(res.data.data);
@@ -70,6 +91,9 @@ export const AiCourseGeneratorModal: React.FC<Props> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="ai-course-modal-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       <div className="bg-[#FFFDF5] text-black rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-neo-lg border-3 border-black overflow-hidden">
         {/* Header */}
@@ -79,7 +103,7 @@ export const AiCourseGeneratorModal: React.FC<Props> = ({
               <BookOpen className="w-5 h-5 text-black" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h3 id="ai-course-modal-title" className="text-base font-black text-black">
                   AI Curriculum Generator
                 </h3>
@@ -93,6 +117,7 @@ export const AiCourseGeneratorModal: React.FC<Props> = ({
             </div>
           </div>
           <button
+            ref={closeButtonRef}
             type="button"
             onClick={onClose}
             aria-label="Close AI curriculum generator"
@@ -217,8 +242,8 @@ export const AiCourseGeneratorModal: React.FC<Props> = ({
                           </code>
                         </span>
                       )}
-                      {result.usage?.totalTokens && (
-                        <span>Tokens: {result.usage.totalTokens}</span>
+                      {Boolean(result.usage?.totalTokens) && (
+                        <span>Tokens: {result.usage?.totalTokens}</span>
                       )}
                       {result.requestId && (
                         <span className="font-mono text-[10px]">ID: {result.requestId}</span>
@@ -246,12 +271,24 @@ export const AiCourseGeneratorModal: React.FC<Props> = ({
                 </div>
               )}
 
-              <div className="p-3.5 rounded-xl border-2 border-black bg-white text-black space-y-1">
-                <div className="text-xs font-black">{result.title}</div>
-                <p className="text-[11px] font-semibold text-black/75">{result.description}</p>
-              </div>
+              {!hasModules ? (
+                <div
+                  role="alert"
+                  className="p-4 bg-amber-100 rounded-xl border-2 border-black text-amber-950 text-xs space-y-1"
+                >
+                  <p className="font-black uppercase">No Modules Returned</p>
+                  <p className="font-bold">
+                    The selected engine returned an empty curriculum. Please regenerate or switch providers before importing.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div className="p-3.5 rounded-xl border-2 border-black bg-white text-black space-y-1">
+                    <div className="text-xs font-black">{result.title}</div>
+                    <p className="text-[11px] font-semibold text-black/75">{result.description}</p>
+                  </div>
 
-              <div className="max-h-64 overflow-y-auto space-y-3 pr-1">
+                  <div className="max-h-64 overflow-y-auto space-y-3 pr-1">
                 {result.modules.map((mod, idx) => (
                   <div
                     key={idx}
@@ -301,6 +338,8 @@ export const AiCourseGeneratorModal: React.FC<Props> = ({
                   </div>
                 ))}
               </div>
+                </>
+              )}
             </div>
           )}
         </div>
@@ -340,17 +379,21 @@ export const AiCourseGeneratorModal: React.FC<Props> = ({
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
+                disabled={!hasModules}
                 onClick={() => {
+                  if (!hasModules) return;
                   onImport(result, 'append');
                   onClose();
                 }}
-                className="px-4 py-2 rounded-xl border-2 border-black bg-white text-black font-black text-xs uppercase tracking-wider shadow-neo-sm hover:translate-x-[1px] hover:translate-y-[1px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
+                className="px-4 py-2 rounded-xl border-2 border-black bg-white text-black font-black text-xs uppercase tracking-wider shadow-neo-sm hover:translate-x-[1px] hover:translate-y-[1px] transition disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
               >
                 Append Modules
               </button>
               <NeoButton
                 type="button"
+                disabled={!hasModules}
                 onClick={() => {
+                  if (!hasModules) return;
                   onImport(result, 'replace');
                   onClose();
                 }}

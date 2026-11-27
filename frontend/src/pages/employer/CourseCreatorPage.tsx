@@ -255,6 +255,11 @@ export const CourseCreatorPage: React.FC = () => {
     draft: GeneratedCourseResponse,
     mode: 'replace' | 'append',
   ) => {
+    if (!Array.isArray(draft.modules) || draft.modules.length === 0) {
+      toast.error('No draft modules to import.');
+      return;
+    }
+
     const imported: LocalModule[] = draft.modules.map((m, idx) => ({
       title: m.title,
       type: m.type || CourseModuleType.TEXT,
@@ -348,7 +353,7 @@ export const CourseCreatorPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#FFFDF5] bg-grid-pattern flex justify-center items-center">
+      <div className="min-h-screen bg-[#FFFDF5] dark:bg-zinc-950 bg-grid-pattern flex justify-center items-center">
         <div className="p-8 rounded-2xl border-3 border-black dark:border-white bg-white dark:bg-zinc-900 shadow-neo flex items-center gap-3">
           <Loader2 className="w-6 h-6 text-black dark:text-white animate-spin" />
           <span className="text-xs font-black uppercase tracking-wider text-black dark:text-white">
@@ -360,11 +365,12 @@ export const CourseCreatorPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#FFFDF5] bg-grid-pattern py-10 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#FFFDF5] dark:bg-zinc-950 bg-grid-pattern py-10 px-4 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto space-y-6">
         <button
+          type="button"
           onClick={() => navigate('/employer/dashboard')}
-          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 border-black dark:border-white bg-white dark:bg-zinc-900 shadow-neo text-xs font-black uppercase tracking-wider hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition"
+          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 border-black dark:border-white bg-white dark:bg-zinc-900 text-black dark:text-white shadow-neo text-xs font-black uppercase tracking-wider hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Dashboard</span>
@@ -373,7 +379,7 @@ export const CourseCreatorPage: React.FC = () => {
         <div className="bg-white dark:bg-zinc-900 rounded-2xl p-6 sm:p-8 border-3 border-black dark:border-white shadow-neo-lg space-y-6">
           <div className="pb-6 border-b-2 border-black dark:border-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <div className="flex items-center gap-2 mb-2">
+              <div className="flex flex-wrap items-center gap-2 mb-2">
                 <NeoBadge variant="yellow" size="sm" className="font-mono">
                   REMEDIATION CURRICULUM
                 </NeoBadge>
@@ -382,14 +388,14 @@ export const CourseCreatorPage: React.FC = () => {
                     COURSE ACTIVE
                   </NeoBadge>
                 )}
-                <span className="text-[10px] font-black uppercase text-slate-500 font-mono">
+                <span className="text-[10px] font-black uppercase text-slate-600 dark:text-zinc-300 font-mono">
                   Step 3 of 3: Grooming Modules
                 </span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-black text-black dark:text-white tracking-tight">
                 Course & Micro-Checkpoint Creator
               </h1>
-              <p className="text-xs font-semibold text-slate-600 mt-1">
+              <p className="text-xs font-semibold text-slate-600 dark:text-zinc-300 mt-1">
                 Construct remediation study modules. Candidates who fail attempt 1 must complete this course and pass all checkpoint micro-quizzes to unlock their final attempt (RULE-003 & RULE-019).
               </p>
             </div>
@@ -413,7 +419,7 @@ export const CourseCreatorPage: React.FC = () => {
           </div>
 
           {error && (
-            <div className="p-4 bg-red-50 border-2 border-black dark:border-white shadow-neo text-red-900 text-xs font-bold rounded-xl flex items-center gap-2.5">
+            <div role="alert" className="p-4 bg-red-50 border-2 border-black dark:border-white shadow-neo text-red-900 text-xs font-bold rounded-xl flex items-center gap-2.5">
               <span>{error}</span>
             </div>
           )}
@@ -421,26 +427,28 @@ export const CourseCreatorPage: React.FC = () => {
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-black uppercase tracking-wider text-black dark:text-white mb-1.5">
+                <label htmlFor="course-title" className="block text-xs font-black uppercase tracking-wider text-black dark:text-white mb-1.5">
                   Course Title *
                 </label>
                 <input
+                  id="course-title"
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl border-2 border-black dark:border-white bg-[#FFFDF5] text-xs font-black text-black dark:text-white focus:outline-none focus:bg-white dark:bg-zinc-900 focus:shadow-neo transition"
+                  className="w-full px-4 py-3 rounded-xl border-2 border-black dark:border-white bg-[#FFFDF5] dark:bg-zinc-800 text-xs font-black text-black dark:text-white focus:outline-none focus:bg-white dark:focus:bg-zinc-900 focus:shadow-neo focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white transition"
                   required
                 />
               </div>
               <div>
-                <label className="block text-xs font-black uppercase tracking-wider text-black dark:text-white mb-1.5">
+                <label htmlFor="course-description" className="block text-xs font-black uppercase tracking-wider text-black dark:text-white mb-1.5">
                   Curriculum Overview & Objectives
                 </label>
                 <textarea
+                  id="course-description"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   rows={2}
-                  className="w-full px-4 py-2.5 rounded-xl border-2 border-black dark:border-white bg-[#FFFDF5] text-xs font-medium text-black dark:text-white focus:outline-none focus:bg-white dark:bg-zinc-900 focus:shadow-neo transition"
+                  className="w-full px-4 py-2.5 rounded-xl border-2 border-black dark:border-white bg-[#FFFDF5] dark:bg-zinc-800 text-xs font-medium text-black dark:text-white focus:outline-none focus:bg-white dark:focus:bg-zinc-900 focus:shadow-neo focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white transition"
                 />
               </div>
             </div>
@@ -450,11 +458,11 @@ export const CourseCreatorPage: React.FC = () => {
                 <span className="text-xs font-black uppercase tracking-wider text-black dark:text-white">
                   Curriculum Modules ({modules.length})
                 </span>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => addModule(CourseModuleType.TEXT)}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border-2 border-black dark:border-white bg-white dark:bg-zinc-900 shadow-neo text-xs font-black uppercase text-black dark:text-white hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border-2 border-black dark:border-white bg-white dark:bg-zinc-900 shadow-neo text-xs font-black uppercase text-black dark:text-white hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
                   >
                     <FileText className="w-3.5 h-3.5" />
                     <span>+ Text</span>
@@ -462,7 +470,7 @@ export const CourseCreatorPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => addModule(CourseModuleType.VIDEO)}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border-2 border-black dark:border-white bg-white dark:bg-zinc-900 shadow-neo text-xs font-black uppercase text-black dark:text-white hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border-2 border-black dark:border-white bg-white dark:bg-zinc-900 shadow-neo text-xs font-black uppercase text-black dark:text-white hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
                   >
                     <Video className="w-3.5 h-3.5" />
                     <span>+ Video</span>
@@ -470,7 +478,7 @@ export const CourseCreatorPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => addModule(CourseModuleType.FILE)}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border-2 border-black dark:border-white bg-white dark:bg-zinc-900 shadow-neo text-xs font-black uppercase text-black dark:text-white hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border-2 border-black dark:border-white bg-white dark:bg-zinc-900 shadow-neo text-xs font-black uppercase text-black dark:text-white hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
                   >
                     <Paperclip className="w-3.5 h-3.5" />
                     <span>+ Guide</span>
@@ -482,14 +490,14 @@ export const CourseCreatorPage: React.FC = () => {
                 {modules.map((mod, idx) => (
                   <div
                     key={idx}
-                    className="p-5 rounded-2xl border-2 border-black dark:border-white bg-[#FFFDF5] shadow-neo space-y-4"
+                    className="p-5 rounded-2xl border-2 border-black dark:border-white bg-[#FFFDF5] dark:bg-zinc-800/80 shadow-neo space-y-4"
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <span className="px-2 py-0.5 rounded bg-black dark:bg-white text-white dark:text-black font-mono text-xs font-black">
                           #{idx + 1}
                         </span>
-                        <span className="px-2 py-0.5 rounded border-2 border-black dark:border-white bg-neo-yellow text-[10px] font-black uppercase text-black dark:text-white">
+                        <span className="px-2 py-0.5 rounded border-2 border-black bg-neo-yellow text-[10px] font-black uppercase text-black">
                           {mod.type}
                         </span>
                       </div>
@@ -497,7 +505,8 @@ export const CourseCreatorPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => removeModule(idx)}
-                        className="p-1 rounded-lg border-2 border-black dark:border-white bg-red-100 hover:bg-red-200 text-red-900 transition"
+                        aria-label={`Remove module ${idx + 1}`}
+                        className="p-1 rounded-lg border-2 border-black bg-red-100 hover:bg-red-200 text-red-900 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
                         title="Remove module"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -505,21 +514,21 @@ export const CourseCreatorPage: React.FC = () => {
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-black uppercase text-slate-500 mb-1">
+                      <label className="block text-[10px] font-black uppercase text-slate-600 dark:text-zinc-300 mb-1">
                         Module Title
                       </label>
                       <input
                         type="text"
                         value={mod.title}
                         onChange={(e) => updateModuleTitle(idx, e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl border-2 border-black dark:border-white bg-white dark:bg-zinc-900 text-xs font-bold text-black dark:text-white focus:outline-none"
+                        className="w-full px-3 py-2 rounded-xl border-2 border-black dark:border-white bg-white dark:bg-zinc-900 text-xs font-bold text-black dark:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
                         required
                       />
                     </div>
 
                     {mod.type === CourseModuleType.TEXT && (
                       <div>
-                        <label className="block text-[10px] font-black uppercase text-slate-500 mb-1">
+                        <label className="block text-[10px] font-black uppercase text-slate-600 dark:text-zinc-300 mb-1">
                           Lesson Text Content
                         </label>
                         <textarea
@@ -527,7 +536,7 @@ export const CourseCreatorPage: React.FC = () => {
                           onChange={(e) => updateModuleText(idx, e.target.value)}
                           rows={4}
                           placeholder="Comprehensive engineering guide and code snippets..."
-                          className="w-full px-3 py-2 rounded-xl border-2 border-black dark:border-white bg-white dark:bg-zinc-900 text-xs font-medium text-black dark:text-white focus:outline-none"
+                          className="w-full px-3 py-2 rounded-xl border-2 border-black dark:border-white bg-white dark:bg-zinc-900 text-xs font-medium text-black dark:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
                           required
                         />
                       </div>
@@ -536,7 +545,7 @@ export const CourseCreatorPage: React.FC = () => {
                     {mod.type === CourseModuleType.VIDEO && (
                       <div className="space-y-3">
                         <div>
-                          <label className="block text-[10px] font-black uppercase text-slate-500 mb-1">
+                          <label className="block text-[10px] font-black uppercase text-slate-600 dark:text-zinc-300 mb-1">
                             Video Lecture URL (YouTube or MP4 Direct Link)
                           </label>
                           <input
@@ -544,19 +553,19 @@ export const CourseCreatorPage: React.FC = () => {
                             value={mod.content.fileUrl || ''}
                             onChange={(e) => updateModuleFileUrl(idx, e.target.value)}
                             placeholder="e.g. https://www.youtube.com/watch?v=..."
-                            className="w-full px-3 py-2 rounded-xl border-2 border-black dark:border-white bg-white dark:bg-zinc-900 text-xs font-medium text-black dark:text-white focus:outline-none"
+                            className="w-full px-3 py-2 rounded-xl border-2 border-black dark:border-white bg-white dark:bg-zinc-900 text-xs font-medium text-black dark:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
                             required
                           />
                         </div>
                         <div>
-                          <label className="block text-[10px] font-black uppercase text-slate-500 mb-1">
+                          <label className="block text-[10px] font-black uppercase text-slate-600 dark:text-zinc-300 mb-1">
                             Video Summary / Key Takeaways
                           </label>
                           <textarea
                             value={mod.content.text || ''}
                             onChange={(e) => updateModuleText(idx, e.target.value)}
                             rows={2}
-                            className="w-full px-3 py-2 rounded-xl border-2 border-black dark:border-white bg-white dark:bg-zinc-900 text-xs font-medium text-black dark:text-white focus:outline-none"
+                            className="w-full px-3 py-2 rounded-xl border-2 border-black dark:border-white bg-white dark:bg-zinc-900 text-xs font-medium text-black dark:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
                           />
                         </div>
                       </div>
@@ -566,7 +575,7 @@ export const CourseCreatorPage: React.FC = () => {
                       <div className="space-y-3">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div>
-                            <label className="block text-[10px] font-black uppercase text-slate-500 mb-1">
+                            <label className="block text-[10px] font-black uppercase text-slate-600 dark:text-zinc-300 mb-1">
                               Download URL
                             </label>
                             <input
@@ -574,12 +583,12 @@ export const CourseCreatorPage: React.FC = () => {
                               value={mod.content.fileUrl || ''}
                               onChange={(e) => updateModuleFileUrl(idx, e.target.value)}
                               placeholder="https://..."
-                              className="w-full px-3 py-2 rounded-xl border-2 border-black dark:border-white bg-white dark:bg-zinc-900 text-xs font-medium text-black dark:text-white focus:outline-none"
+                              className="w-full px-3 py-2 rounded-xl border-2 border-black dark:border-white bg-white dark:bg-zinc-900 text-xs font-medium text-black dark:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
                               required
                             />
                           </div>
                           <div>
-                            <label className="block text-[10px] font-black uppercase text-slate-500 mb-1">
+                            <label className="block text-[10px] font-black uppercase text-slate-600 dark:text-zinc-300 mb-1">
                               Display Filename
                             </label>
                             <input
@@ -587,20 +596,20 @@ export const CourseCreatorPage: React.FC = () => {
                               value={mod.content.fileName || ''}
                               onChange={(e) => updateModuleFileName(idx, e.target.value)}
                               placeholder="system_spec.pdf"
-                              className="w-full px-3 py-2 rounded-xl border-2 border-black dark:border-white bg-white dark:bg-zinc-900 text-xs font-medium text-black dark:text-white focus:outline-none"
+                              className="w-full px-3 py-2 rounded-xl border-2 border-black dark:border-white bg-white dark:bg-zinc-900 text-xs font-medium text-black dark:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
                               required
                             />
                           </div>
                         </div>
                         <div>
-                          <label className="block text-[10px] font-black uppercase text-slate-500 mb-1">
+                          <label className="block text-[10px] font-black uppercase text-slate-600 dark:text-zinc-300 mb-1">
                             Candidate Study Instructions
                           </label>
                           <textarea
                             value={mod.content.text || ''}
                             onChange={(e) => updateModuleText(idx, e.target.value)}
                             rows={2}
-                            className="w-full px-3 py-2 rounded-xl border-2 border-black dark:border-white bg-white dark:bg-zinc-900 text-xs font-medium text-black dark:text-white focus:outline-none"
+                            className="w-full px-3 py-2 rounded-xl border-2 border-black dark:border-white bg-white dark:bg-zinc-900 text-xs font-medium text-black dark:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
                           />
                         </div>
                       </div>
@@ -608,13 +617,13 @@ export const CourseCreatorPage: React.FC = () => {
 
                     {/* Micro-Checkpoint Quiz Toggle (RULE-019) */}
                     <div className="pt-3 border-t-2 border-black dark:border-white/20">
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <label className="flex items-center gap-2 cursor-pointer select-none">
                           <input
                             type="checkbox"
                             checked={mod.hasCheckpoint || false}
                             onChange={() => toggleCheckpoint(idx)}
-                            className="w-4 h-4 rounded border-2 border-black dark:border-white text-black dark:text-white focus:ring-0"
+                            className="w-4 h-4 rounded border-2 border-black dark:border-white text-black focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
                           />
                           <span className="text-xs font-black uppercase text-black dark:text-white flex items-center gap-1.5">
                             <CheckSquare className="w-3.5 h-3.5 text-black dark:text-white" />
@@ -622,7 +631,7 @@ export const CourseCreatorPage: React.FC = () => {
                           </span>
                         </label>
                         {mod.hasCheckpoint && (
-                          <span className="text-[10px] font-black text-black dark:text-white bg-neo-mint border-2 border-black dark:border-white px-2 py-0.5 rounded shadow-sm">
+                          <span className="text-[10px] font-black text-black bg-neo-mint border-2 border-black px-2 py-0.5 rounded shadow-sm">
                             Required to complete module
                           </span>
                         )}
@@ -632,44 +641,50 @@ export const CourseCreatorPage: React.FC = () => {
                         <div className="mt-3 p-4 rounded-xl bg-white dark:bg-zinc-900 border-2 border-black dark:border-white shadow-neo space-y-3">
                           {mod.checkpoint.questions.map((cq, cqIdx) => (
                             <div key={cqIdx} className="space-y-2">
-                              <label className="block text-[10px] font-black uppercase text-slate-500">
+                              <label className="block text-[10px] font-black uppercase text-slate-600 dark:text-zinc-300">
                                 Verification Micro-Question #{cqIdx + 1}
                               </label>
                               <input
                                 type="text"
                                 value={cq.text}
                                 onChange={(e) => updateCheckpointQuestionText(idx, cqIdx, e.target.value)}
-                                className="w-full px-3 py-1.5 rounded-lg border-2 border-black dark:border-white text-xs font-bold text-black dark:text-white"
+                                className="w-full px-3 py-1.5 rounded-lg border-2 border-black dark:border-white bg-white dark:bg-zinc-950 text-xs font-bold text-black dark:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
                                 placeholder="Verification question prompt..."
                                 required
                               />
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                                {cq.options.map((opt, optIdx) => (
-                                  <div
-                                    key={optIdx}
-                                    className={`flex items-center gap-2 p-2 rounded-lg border-2 border-black dark:border-white transition ${
-                                      cq.correctIndex === optIdx
-                                        ? 'bg-neo-mint font-bold'
-                                        : 'bg-[#FFFDF5]'
-                                    }`}
-                                  >
-                                    <input
-                                      type="radio"
-                                      name={`checkpoint-${idx}-${cqIdx}`}
-                                      checked={cq.correctIndex === optIdx}
-                                      onChange={() => setCheckpointCorrectIndex(idx, cqIdx, optIdx)}
-                                      className="text-black dark:text-white focus:ring-0"
-                                    />
-                                    <input
-                                      type="text"
-                                      value={opt}
-                                      onChange={(e) => updateCheckpointOption(idx, cqIdx, optIdx, e.target.value)}
-                                      className="w-full text-xs font-semibold bg-transparent focus:outline-none"
-                                      placeholder={`Option ${optIdx + 1}`}
-                                      required
-                                    />
-                                  </div>
-                                ))}
+                                {cq.options.map((opt, optIdx) => {
+                                  const isSelected = cq.correctIndex === optIdx;
+                                  return (
+                                    <div
+                                      key={optIdx}
+                                      className={`flex items-center gap-2 p-2 rounded-lg border-2 border-black dark:border-white transition ${
+                                        isSelected
+                                          ? 'bg-neo-mint text-black font-bold'
+                                          : 'bg-[#FFFDF5] dark:bg-zinc-800 text-black dark:text-white'
+                                      }`}
+                                    >
+                                      <input
+                                        type="radio"
+                                        name={`checkpoint-${idx}-${cqIdx}`}
+                                        aria-label={`Mark option ${optIdx + 1} correct for module ${idx + 1} question ${cqIdx + 1}`}
+                                        checked={isSelected}
+                                        onChange={() => setCheckpointCorrectIndex(idx, cqIdx, optIdx)}
+                                        className="text-black focus:ring-0"
+                                      />
+                                      <input
+                                        type="text"
+                                        value={opt}
+                                        onChange={(e) => updateCheckpointOption(idx, cqIdx, optIdx, e.target.value)}
+                                        className={`w-full text-xs font-semibold bg-transparent focus:outline-none ${
+                                          isSelected ? 'text-black' : 'text-black dark:text-white'
+                                        }`}
+                                        placeholder={`Option ${optIdx + 1}`}
+                                        required
+                                      />
+                                    </div>
+                                  );
+                                })}
                               </div>
                             </div>
                           ))}
@@ -685,7 +700,7 @@ export const CourseCreatorPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate('/employer/dashboard')}
-                className="text-xs font-black uppercase text-slate-500 hover:text-black dark:text-white transition"
+                className="text-xs font-black uppercase text-slate-600 dark:text-zinc-300 hover:text-black dark:hover:text-white transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white rounded px-2 py-1"
               >
                 Cancel
               </button>

@@ -122,6 +122,11 @@ export const QuizBuilderPage: React.FC = () => {
   };
 
   const handleAiImport = (importedQuestions: any[], mode: 'replace' | 'append') => {
+    if (!Array.isArray(importedQuestions) || importedQuestions.length === 0) {
+      toast.error('No draft questions to import.');
+      return;
+    }
+
     const formatted: LocalQuestion[] = importedQuestions.map((q) => ({
       text: q.text,
       options: q.options,
@@ -180,68 +185,71 @@ export const QuizBuilderPage: React.FC = () => {
   };
 
   const toggleQuestionType = (qIndex: number, isMultiple: boolean) => {
-    const updated = [...questions];
-    const q = updated[qIndex];
-    q.isMultiple = isMultiple;
-    if (isMultiple) {
-      if (!q.correctIndices || q.correctIndices.length === 0) {
-        q.correctIndices = [q.correctIndex ?? 0];
-      }
-    } else {
-      q.correctIndex = q.correctIndices.length > 0 ? q.correctIndices[0] : 0;
-      q.correctIndices = [q.correctIndex];
-    }
-    setQuestions(updated);
+    setQuestions((prev) =>
+      prev.map((q, idx) => {
+        if (idx !== qIndex) return q;
+        if (isMultiple) {
+          const indices =
+            q.correctIndices && q.correctIndices.length > 0
+              ? q.correctIndices
+              : [q.correctIndex ?? 0];
+          return { ...q, isMultiple: true, correctIndices: indices };
+        }
+        const single = q.correctIndices.length > 0 ? q.correctIndices[0] : 0;
+        return { ...q, isMultiple: false, correctIndex: single, correctIndices: [single] };
+      }),
+    );
   };
 
   const updateDifficulty = (qIndex: number, difficulty: 'easy' | 'medium' | 'hard') => {
-    const updated = [...questions];
-    updated[qIndex].difficulty = difficulty;
-    setQuestions(updated);
+    setQuestions((prev) => prev.map((q, idx) => (idx === qIndex ? { ...q, difficulty } : q)));
   };
 
   const updateQuestionText = (index: number, text: string) => {
-    const updated = [...questions];
-    updated[index].text = text;
-    setQuestions(updated);
+    setQuestions((prev) => prev.map((q, idx) => (idx === index ? { ...q, text } : q)));
   };
 
   const updateExplanationText = (index: number, explanation: string) => {
-    const updated = [...questions];
-    updated[index].explanation = explanation;
-    setQuestions(updated);
+    setQuestions((prev) => prev.map((q, idx) => (idx === index ? { ...q, explanation } : q)));
   };
 
   const updateOptionText = (qIndex: number, optIndex: number, text: string) => {
-    const updated = [...questions];
-    updated[qIndex].options[optIndex] = text;
-    setQuestions(updated);
+    setQuestions((prev) =>
+      prev.map((q, idx) =>
+        idx === qIndex
+          ? { ...q, options: q.options.map((opt, oIdx) => (oIdx === optIndex ? text : opt)) }
+          : q,
+      ),
+    );
   };
 
   const setSingleCorrect = (qIndex: number, optIndex: number) => {
-    const updated = [...questions];
-    updated[qIndex].correctIndex = optIndex;
-    updated[qIndex].correctIndices = [optIndex];
-    setQuestions(updated);
+    setQuestions((prev) =>
+      prev.map((q, idx) =>
+        idx === qIndex ? { ...q, correctIndex: optIndex, correctIndices: [optIndex] } : q,
+      ),
+    );
   };
 
   const toggleMultiCorrect = (qIndex: number, optIndex: number) => {
-    const updated = [...questions];
-    const current = [...(updated[qIndex].correctIndices || [])];
-    const idx = current.indexOf(optIndex);
-    if (idx > -1) {
+    const target = questions[qIndex];
+    const current = [...(target?.correctIndices || [])];
+    const existingIdx = current.indexOf(optIndex);
+    if (existingIdx > -1) {
       if (current.length === 1) {
         toast.warning('Multi-choice questions must have at least one correct option selected.');
         return;
       }
-      current.splice(idx, 1);
+      current.splice(existingIdx, 1);
     } else {
       current.push(optIndex);
     }
     current.sort((a, b) => a - b);
-    updated[qIndex].correctIndices = current;
-    updated[qIndex].correctIndex = current[0];
-    setQuestions(updated);
+    setQuestions((prev) =>
+      prev.map((q, idx) =>
+        idx === qIndex ? { ...q, correctIndices: current, correctIndex: current[0] } : q,
+      ),
+    );
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -306,7 +314,7 @@ export const QuizBuilderPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#FFFDF5] bg-grid-pattern flex justify-center items-center">
+      <div className="min-h-screen bg-[#FFFDF5] dark:bg-zinc-950 bg-grid-pattern flex justify-center items-center">
         <div className="p-8 rounded-2xl border-3 border-black dark:border-white bg-white dark:bg-zinc-900 shadow-neo flex items-center gap-3">
           <Loader2 className="w-6 h-6 text-black dark:text-white animate-spin" />
           <span className="text-xs font-black uppercase tracking-wider text-black dark:text-white">
@@ -318,11 +326,12 @@ export const QuizBuilderPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#FFFDF5] bg-grid-pattern py-10 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#FFFDF5] dark:bg-zinc-950 bg-grid-pattern py-10 px-4 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto space-y-6">
         <button
+          type="button"
           onClick={() => navigate('/employer/dashboard')}
-          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 border-black dark:border-white bg-white dark:bg-zinc-900 shadow-neo text-xs font-black uppercase tracking-wider hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition"
+          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 border-black dark:border-white bg-white dark:bg-zinc-900 text-black dark:text-white shadow-neo text-xs font-black uppercase tracking-wider hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Dashboard</span>
@@ -331,7 +340,7 @@ export const QuizBuilderPage: React.FC = () => {
         <div className="bg-white dark:bg-zinc-900 rounded-2xl p-6 sm:p-8 border-3 border-black dark:border-white shadow-neo-lg space-y-6">
           <div className="pb-6 border-b-2 border-black dark:border-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <div className="flex items-center gap-2 mb-2">
+              <div className="flex flex-wrap items-center gap-2 mb-2">
                 <NeoBadge variant="yellow" size="sm" className="font-mono">
                   ASSESSMENT ENGINE
                 </NeoBadge>
@@ -340,14 +349,14 @@ export const QuizBuilderPage: React.FC = () => {
                     ACTIVE POOL
                   </NeoBadge>
                 )}
-                <span className="text-[10px] font-black uppercase text-slate-500 font-mono">
+                <span className="text-[10px] font-black uppercase text-slate-600 dark:text-zinc-300 font-mono">
                   Step 2 of 3: Question Pool
                 </span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-black text-black dark:text-white tracking-tight">
                 Quiz & Pool Builder
               </h1>
-              <p className="text-xs font-semibold text-slate-600 mt-1">
+              <p className="text-xs font-semibold text-slate-600 dark:text-zinc-300 mt-1">
                 Construct 10–40 pool questions. The server serves a randomized subset (10–20) with shuffled options to eliminate cheating (RULE-017).
               </p>
             </div>
@@ -356,35 +365,41 @@ export const QuizBuilderPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowAiModal(true)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 border-black dark:border-white bg-neo-yellow text-black dark:text-white font-black text-xs uppercase tracking-wider shadow-neo hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 border-black dark:border-white bg-neo-yellow text-black font-black text-xs uppercase tracking-wider shadow-neo hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
               >
-                <Sparkles className="w-4 h-4" />
+                <Sparkles className="w-4 h-4 text-black" />
                 <span>Generate via AI</span>
               </button>
 
-              <div className="flex items-center gap-2 px-3 py-2 rounded-xl border-2 border-black dark:border-white bg-[#FFFDF5] shadow-neo">
+              <div className="flex items-center gap-2 px-3 py-2 rounded-xl border-2 border-black dark:border-white bg-[#FFFDF5] dark:bg-zinc-800 shadow-neo">
                 <Clock className="w-4 h-4 text-black dark:text-white" />
-                <label className="text-xs font-black uppercase text-black dark:text-white">Time Limit:</label>
+                <label htmlFor="quiz-time-limit" className="text-xs font-black uppercase text-black dark:text-white">
+                  Time Limit:
+                </label>
                 <input
+                  id="quiz-time-limit"
                   type="number"
                   value={timeLimit}
                   onChange={(e) => setTimeLimit(Number(e.target.value))}
                   min={5}
                   max={60}
-                  className="w-14 px-1.5 py-0.5 rounded border-2 border-black dark:border-white bg-white dark:bg-zinc-900 text-xs font-black text-center"
+                  className="w-14 px-1.5 py-0.5 rounded border-2 border-black dark:border-white bg-white dark:bg-zinc-900 text-black dark:text-white text-xs font-black text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
                 />
-                <span className="text-[11px] font-bold text-slate-600">min</span>
+                <span className="text-[11px] font-bold text-slate-600 dark:text-zinc-300">min</span>
               </div>
             </div>
           </div>
 
           {/* Anti-Cheat & Delivery Bar */}
-          <div className="p-4 rounded-xl border-2 border-black dark:border-white bg-neo-mint/30 shadow-neo flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="p-4 rounded-xl border-2 border-black dark:border-white bg-neo-mint/30 dark:bg-emerald-950/50 shadow-neo flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-6">
               <div className="flex items-center gap-2">
                 <Layers className="w-4 h-4 text-black dark:text-white" />
-                <label className="text-xs font-black uppercase text-black dark:text-white">Delivered Subset:</label>
+                <label htmlFor="quiz-deliver-count" className="text-xs font-black uppercase text-black dark:text-white">
+                  Delivered Subset:
+                </label>
                 <input
+                  id="quiz-deliver-count"
                   type="number"
                   value={deliverCount}
                   onChange={(e) =>
@@ -392,9 +407,9 @@ export const QuizBuilderPage: React.FC = () => {
                   }
                   min={10}
                   max={Math.min(20, questions.length)}
-                  className="w-14 px-2 py-1 rounded-lg border-2 border-black dark:border-white bg-white dark:bg-zinc-900 text-xs font-black text-center"
+                  className="w-14 px-2 py-1 rounded-lg border-2 border-black dark:border-white bg-white dark:bg-zinc-900 text-black dark:text-white text-xs font-black text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
                 />
-                <span className="text-[11px] font-bold text-slate-700">(10–20 subset)</span>
+                <span className="text-[11px] font-bold text-slate-700 dark:text-zinc-200">(10–20 subset)</span>
               </div>
 
               <label className="flex items-center gap-2 cursor-pointer select-none">
@@ -402,7 +417,7 @@ export const QuizBuilderPage: React.FC = () => {
                   type="checkbox"
                   checked={shuffleOptions}
                   onChange={(e) => setShuffleOptions(e.target.checked)}
-                  className="w-4 h-4 rounded border-2 border-black dark:border-white text-black dark:text-white focus:ring-0"
+                  className="w-4 h-4 rounded border-2 border-black dark:border-white text-black focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
                 />
                 <span className="text-xs font-black uppercase text-black dark:text-white flex items-center gap-1.5">
                   <Shuffle className="w-3.5 h-3.5 text-black dark:text-white" />
@@ -412,19 +427,19 @@ export const QuizBuilderPage: React.FC = () => {
             </div>
 
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border-2 border-black dark:border-white bg-white dark:bg-zinc-900 shadow-neo text-[11px] font-black uppercase text-black dark:text-white">
-              <ShieldCheck className="w-4 h-4 text-emerald-600" />
+              <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               <span>Anti-Cheat Guard Active</span>
             </div>
           </div>
 
           {error && (
-            <div className="p-4 bg-red-50 border-2 border-black dark:border-white shadow-neo text-red-900 text-xs font-bold rounded-xl flex items-center gap-2.5">
+            <div role="alert" className="p-4 bg-red-50 border-2 border-black dark:border-white shadow-neo text-red-900 text-xs font-bold rounded-xl flex items-center gap-2.5">
               <span>{error}</span>
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-black uppercase tracking-wider text-black dark:text-white">
                   Pool Questions:
@@ -438,7 +453,7 @@ export const QuizBuilderPage: React.FC = () => {
                 type="button"
                 onClick={addQuestion}
                 disabled={questions.length >= 40}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border-2 border-black dark:border-white bg-[#FFFDF5] text-black dark:text-white font-black text-xs uppercase tracking-wider shadow-neo hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border-2 border-black dark:border-white bg-[#FFFDF5] dark:bg-zinc-800 text-black dark:text-white font-black text-xs uppercase tracking-wider shadow-neo hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Question</span>
@@ -449,11 +464,11 @@ export const QuizBuilderPage: React.FC = () => {
               {questions.map((q, qIndex) => (
                 <div
                   key={qIndex}
-                  className="p-5 rounded-2xl border-2 border-black dark:border-white bg-[#FFFDF5] shadow-neo space-y-4"
+                  className="p-5 rounded-2xl border-2 border-black dark:border-white bg-[#FFFDF5] dark:bg-zinc-800/80 shadow-neo space-y-4"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-3">
-                      <span className="text-xs font-black uppercase tracking-wider text-black dark:text-white px-2.5 py-1 rounded-lg bg-neo-yellow border-2 border-black dark:border-white font-mono">
+                      <span className="text-xs font-black uppercase tracking-wider text-black px-2.5 py-1 rounded-lg bg-neo-yellow border-2 border-black font-mono">
                         Q{qIndex + 1}
                       </span>
 
@@ -462,10 +477,10 @@ export const QuizBuilderPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => toggleQuestionType(qIndex, false)}
-                          className={`flex items-center gap-1 px-3 py-1 rounded-md text-[11px] font-black uppercase transition ${
+                          className={`flex items-center gap-1 px-3 py-1 rounded-md text-[11px] font-black uppercase transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white ${
                             !q.isMultiple
                               ? 'bg-black dark:bg-white text-white dark:text-black'
-                              : 'text-black dark:text-white hover:bg-slate-100'
+                              : 'text-black dark:text-white hover:bg-slate-100 dark:hover:bg-zinc-800'
                           }`}
                         >
                           <CircleDot className="w-3 h-3" />
@@ -474,10 +489,10 @@ export const QuizBuilderPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => toggleQuestionType(qIndex, true)}
-                          className={`flex items-center gap-1 px-3 py-1 rounded-md text-[11px] font-black uppercase transition ${
+                          className={`flex items-center gap-1 px-3 py-1 rounded-md text-[11px] font-black uppercase transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white ${
                             q.isMultiple
                               ? 'bg-black dark:bg-white text-white dark:text-black'
-                              : 'text-black dark:text-white hover:bg-slate-100'
+                              : 'text-black dark:text-white hover:bg-slate-100 dark:hover:bg-zinc-800'
                           }`}
                         >
                           <CheckSquare className="w-3 h-3" />
@@ -487,9 +502,10 @@ export const QuizBuilderPage: React.FC = () => {
 
                       {/* Difficulty */}
                       <select
+                        aria-label={`Difficulty for question ${qIndex + 1}`}
                         value={q.difficulty}
                         onChange={(e) => updateDifficulty(qIndex, e.target.value as any)}
-                        className={`text-[11px] font-black px-2.5 py-1 rounded-lg border-2 border-black dark:border-white uppercase tracking-wider ${
+                        className={`text-[11px] font-black px-2.5 py-1 rounded-lg border-2 border-black uppercase tracking-wider focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black ${
                           q.difficulty === 'hard'
                             ? 'bg-rose-100 text-rose-900'
                             : q.difficulty === 'medium'
@@ -507,7 +523,8 @@ export const QuizBuilderPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => removeQuestion(qIndex)}
-                        className="p-1.5 rounded-lg border-2 border-black dark:border-white bg-red-100 hover:bg-red-200 text-red-900 transition self-end sm:self-auto"
+                        aria-label={`Remove question ${qIndex + 1}`}
+                        className="p-1.5 rounded-lg border-2 border-black bg-red-100 hover:bg-red-200 text-red-900 transition self-end sm:self-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
                         title="Remove question"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -517,10 +534,11 @@ export const QuizBuilderPage: React.FC = () => {
 
                   <input
                     type="text"
+                    aria-label={`Question ${qIndex + 1} prompt`}
                     value={q.text}
                     onChange={(e) => updateQuestionText(qIndex, e.target.value)}
                     placeholder="Formulate technical question prompt..."
-                    className="w-full px-4 py-2.5 rounded-xl border-2 border-black dark:border-white bg-white dark:bg-zinc-900 text-xs font-bold text-black dark:text-white focus:outline-none focus:shadow-neo transition"
+                    className="w-full px-4 py-2.5 rounded-xl border-2 border-black dark:border-white bg-white dark:bg-zinc-900 text-xs font-bold text-black dark:text-white focus:outline-none focus:shadow-neo focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white transition"
                     required
                   />
 
@@ -530,33 +548,45 @@ export const QuizBuilderPage: React.FC = () => {
                       const isChecked = q.isMultiple
                         ? q.correctIndices?.includes(optIndex)
                         : q.correctIndex === optIndex;
+                      const letter = String.fromCharCode(65 + optIndex);
 
                       return (
                         <div
                           key={optIndex}
                           className={`flex items-center gap-2 p-3 rounded-xl border-2 border-black dark:border-white transition ${
-                            isChecked ? 'bg-neo-mint shadow-neo' : 'bg-white dark:bg-zinc-900'
+                            isChecked
+                              ? 'bg-neo-mint text-black shadow-neo'
+                              : 'bg-white dark:bg-zinc-900 text-black dark:text-white'
                           }`}
                         >
                           <button
                             type="button"
+                            aria-label={`Mark option ${letter} as ${isChecked ? 'incorrect' : 'correct'} for question ${qIndex + 1}`}
+                            aria-pressed={isChecked}
                             onClick={() =>
                               q.isMultiple
                                 ? toggleMultiCorrect(qIndex, optIndex)
                                 : setSingleCorrect(qIndex, optIndex)
                             }
-                            className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 border-2 border-black dark:border-white transition font-mono text-xs font-black ${
-                              isChecked ? 'bg-black dark:bg-white text-white dark:text-black' : 'bg-white dark:bg-zinc-900 text-black dark:text-white'
+                            className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 border-2 border-black transition font-mono text-xs font-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black ${
+                              isChecked
+                                ? 'bg-black text-white'
+                                : 'bg-white dark:bg-zinc-800 text-black dark:text-white'
                             }`}
                           >
-                            {isChecked ? <CheckCircle2 className="w-4 h-4" /> : String.fromCharCode(65 + optIndex)}
+                            {isChecked ? <CheckCircle2 className="w-4 h-4" /> : letter}
                           </button>
                           <input
                             type="text"
+                            aria-label={`Question ${qIndex + 1} option ${letter}`}
                             value={opt}
                             onChange={(e) => updateOptionText(qIndex, optIndex, e.target.value)}
-                            placeholder={`Option ${String.fromCharCode(65 + optIndex)}`}
-                            className="w-full text-xs font-bold text-black dark:text-white focus:outline-none bg-transparent"
+                            placeholder={`Option ${letter}`}
+                            className={`w-full text-xs font-bold focus:outline-none bg-transparent ${
+                              isChecked
+                                ? 'text-black placeholder:text-black/60'
+                                : 'text-black dark:text-white placeholder:text-slate-400'
+                            }`}
                             required
                           />
                         </div>
@@ -566,15 +596,19 @@ export const QuizBuilderPage: React.FC = () => {
 
                   {/* Explanation */}
                   <div>
-                    <label className="block text-[10px] font-black uppercase text-slate-500 mb-1">
+                    <label
+                      htmlFor={`quiz-explanation-${qIndex}`}
+                      className="block text-[10px] font-black uppercase text-slate-600 dark:text-zinc-300 mb-1"
+                    >
                       Technical Explanation (Disclosed after candidate passes or final attempt):
                     </label>
                     <input
+                      id={`quiz-explanation-${qIndex}`}
                       type="text"
                       value={q.explanation}
                       onChange={(e) => updateExplanationText(qIndex, e.target.value)}
                       placeholder="Provide reasoning and rationale explaining correct answers..."
-                      className="w-full px-3 py-2 rounded-xl border-2 border-black dark:border-white bg-white dark:bg-zinc-900 text-xs font-medium text-black dark:text-white focus:outline-none"
+                      className="w-full px-3 py-2 rounded-xl border-2 border-black dark:border-white bg-white dark:bg-zinc-900 text-xs font-medium text-black dark:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
                     />
                   </div>
                 </div>
@@ -585,7 +619,7 @@ export const QuizBuilderPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate('/employer/dashboard')}
-                className="text-xs font-black uppercase text-slate-500 hover:text-black dark:text-white transition"
+                className="text-xs font-black uppercase text-slate-600 dark:text-zinc-300 hover:text-black dark:hover:text-white transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white rounded px-2 py-1"
               >
                 Cancel
               </button>
