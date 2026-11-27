@@ -115,12 +115,12 @@ export const NotificationsPage: React.FC = () => {
             Private Alert Stream
           </NeoBadge>
           <h1 className="text-2xl sm:text-3xl font-black text-black dark:text-white tracking-tight mt-1 flex items-center gap-3">
-            <div className="p-2 rounded-base bg-main border-2 border-black dark:border-white shadow-neo-sm text-black dark:text-white -rotate-2">
+            <div className="p-2 rounded-base bg-main border-2 border-black shadow-neo-sm text-black -rotate-2">
               <Bell className="w-6 h-6 stroke-[2.5px]" />
             </div>
             <span>Notification Center</span>
           </h1>
-          <p className="mt-1 text-xs sm:text-sm font-bold text-black dark:text-white/60">
+          <p className="mt-1 text-xs sm:text-sm font-bold text-black/65 dark:text-white/70">
             Real-time updates regarding assessments, grooming courses, and hiring pipeline statuses.
           </p>
         </div>
@@ -139,29 +139,31 @@ export const NotificationsPage: React.FC = () => {
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex items-center justify-between border-b-2 border-black dark:border-white/10 pb-4 mb-6">
+      <div className="flex items-center justify-between border-b-2 border-black/10 dark:border-white/10 pb-4 mb-6">
         <div className="flex items-center gap-2">
           <button
+            type="button"
             onClick={() => setFilter('all')}
-            className={`px-4 py-2 rounded-base text-xs font-black border-2 border-black dark:border-white transition shadow-neo-sm hover:translate-x-[1px] hover:translate-y-[1px] ${
+            className={`px-4 py-2 rounded-base text-xs font-black border-2 border-black dark:border-white transition shadow-neo-sm hover:translate-x-[1px] hover:translate-y-[1px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white ${
               filter === 'all'
-                ? 'bg-main text-black dark:text-white translate-x-[2px] translate-y-[2px] shadow-none'
-                : 'bg-white dark:bg-zinc-900 text-black dark:text-white hover:bg-yellow-50'
+                ? 'bg-main text-black translate-x-[2px] translate-y-[2px] shadow-none'
+                : 'bg-white dark:bg-zinc-900 text-black dark:text-white hover:bg-yellow-50 dark:hover:bg-zinc-800'
             }`}
           >
             All Notifications
           </button>
           <button
+            type="button"
             onClick={() => setFilter('unread')}
-            className={`px-4 py-2 rounded-base text-xs font-black border-2 border-black dark:border-white transition shadow-neo-sm hover:translate-x-[1px] hover:translate-y-[1px] flex items-center gap-1.5 ${
+            className={`px-4 py-2 rounded-base text-xs font-black border-2 border-black dark:border-white transition shadow-neo-sm hover:translate-x-[1px] hover:translate-y-[1px] flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white ${
               filter === 'unread'
-                ? 'bg-main text-black dark:text-white translate-x-[2px] translate-y-[2px] shadow-none'
-                : 'bg-white dark:bg-zinc-900 text-black dark:text-white hover:bg-yellow-50'
+                ? 'bg-main text-black translate-x-[2px] translate-y-[2px] shadow-none'
+                : 'bg-white dark:bg-zinc-900 text-black dark:text-white hover:bg-yellow-50 dark:hover:bg-zinc-800'
             }`}
           >
             <span>Unread</span>
             {unreadCount > 0 && (
-              <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-alert-red text-white dark:text-black font-black border border-black dark:border-white">
+              <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-alert-red text-white font-black border border-black">
                 {unreadCount}
               </span>
             )}

@@ -82,26 +82,26 @@ export const EmployerDashboardPage: React.FC = () => {
                 <div className="flex items-center gap-2.5">
                   <h3 className="text-lg font-black text-black dark:text-white">{job.title}</h3>
                   <span
-                    className={`text-[10px] uppercase font-black px-2 py-0.5 rounded-sm border ${
+                    className={`text-[10px] uppercase font-black px-2 py-0.5 rounded-sm border border-black ${
                       job.status === 'active'
-                        ? 'bg-success-mint border-black dark:border-white text-black dark:text-white'
+                        ? 'bg-success-mint text-black'
                         : job.status === 'closed'
-                        ? 'bg-slate-200 border-black dark:border-white/40 text-black dark:text-white'
-                        : 'bg-red-200 border-black dark:border-white text-black dark:text-white'
+                        ? 'bg-slate-200 text-black'
+                        : 'bg-red-200 text-black'
                     }`}
                   >
                     {job.status}
                   </span>
                 </div>
 
-                <p className="text-xs font-bold text-black dark:text-white/70">
+                <p className="text-xs font-bold text-black/75 dark:text-white/75">
                   {job.salaryRange ? `${job.salaryRange.currency} ${job.salaryRange.min.toLocaleString()} - ${job.salaryRange.max.toLocaleString()} • ` : ''}
                   {job.location} • Deadline: {new Date(job.deadline).toLocaleDateString()} • Passing Score: <strong className="text-black dark:text-white font-black">{job.passingScore}%</strong>
                 </p>
 
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   {job.requiredSkills.map((s, idx) => (
-                    <span key={idx} className="text-[10px] font-bold bg-yellow-50 text-black dark:text-white border border-black dark:border-white/50 px-2 py-0.5 rounded-sm">
+                    <span key={idx} className="text-[10px] font-bold bg-yellow-50 text-black border border-black px-2 py-0.5 rounded-sm">
                       {s}
                     </span>
                   ))}
@@ -109,10 +109,10 @@ export const EmployerDashboardPage: React.FC = () => {
               </div>
 
               {/* Action Buttons */}
-              <div className="flex flex-wrap items-center gap-2 pt-4 md:pt-0 border-t-2 md:border-t-0 border-dashed border-black dark:border-white/20">
+              <div className="flex flex-wrap items-center gap-2 pt-4 md:pt-0 border-t-2 md:border-t-0 border-dashed border-black/20 dark:border-white/20">
                 <Link
                   to={`/employer/jobs/${job._id}/edit`}
-                  className="px-3 py-1.5 rounded-base text-xs font-black border-2 border-black dark:border-white bg-white dark:bg-zinc-900 hover:bg-yellow-50 text-black dark:text-white transition flex items-center gap-1.5 shadow-neo-sm hover:translate-x-[1px] hover:translate-y-[1px]"
+                  className="px-3 py-1.5 rounded-base text-xs font-black border-2 border-black dark:border-white bg-white dark:bg-zinc-900 hover:bg-yellow-50 dark:hover:bg-zinc-800 text-black dark:text-white transition flex items-center gap-1.5 shadow-neo-sm hover:translate-x-[1px] hover:translate-y-[1px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
                 >
                   <Pencil className="w-3.5 h-3.5 stroke-[2.5px]" />
                   <span>Edit</span>
@@ -120,10 +120,10 @@ export const EmployerDashboardPage: React.FC = () => {
 
                 <Link
                   to={`/employer/jobs/${job._id}/quiz`}
-                  className={`px-3 py-1.5 rounded-base text-xs font-black border-2 border-black dark:border-white transition flex items-center gap-1.5 shadow-neo-sm hover:translate-x-[1px] hover:translate-y-[1px] ${
+                  className={`px-3 py-1.5 rounded-base text-xs font-black border-2 border-black transition flex items-center gap-1.5 shadow-neo-sm hover:translate-x-[1px] hover:translate-y-[1px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black ${
                     job.quizId
-                      ? 'bg-success-mint text-black dark:text-white'
-                      : 'bg-yellow-200 text-black dark:text-white'
+                      ? 'bg-success-mint text-black'
+                      : 'bg-yellow-200 text-black'
                   }`}
                 >
                   <FileQuestion className="w-3.5 h-3.5 stroke-[2.5px]" />
@@ -132,10 +132,10 @@ export const EmployerDashboardPage: React.FC = () => {
 
                 <Link
                   to={`/employer/jobs/${job._id}/course`}
-                  className={`px-3 py-1.5 rounded-base text-xs font-black border-2 border-black dark:border-white transition flex items-center gap-1.5 shadow-neo-sm hover:translate-x-[1px] hover:translate-y-[1px] ${
+                  className={`px-3 py-1.5 rounded-base text-xs font-black border-2 transition flex items-center gap-1.5 shadow-neo-sm hover:translate-x-[1px] hover:translate-y-[1px] ${
                     job.courseId
-                      ? 'bg-purple-200 text-black dark:text-white'
-                      : 'bg-white dark:bg-zinc-900 text-black dark:text-white hover:bg-yellow-50'
+                      ? 'bg-purple-200 text-black border-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black'
+                      : 'bg-white dark:bg-zinc-900 text-black dark:text-white border-black dark:border-white hover:bg-yellow-50 dark:hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white'
                   }`}
                 >
                   <BookOpen className="w-3.5 h-3.5 stroke-[2.5px]" />
@@ -144,7 +144,7 @@ export const EmployerDashboardPage: React.FC = () => {
 
                 <Link
                   to={`/employer/jobs/${job._id}/analytics`}
-                  className="bg-blue-100 hover:bg-blue-200 text-black dark:text-white border-2 border-black dark:border-white px-3 py-1.5 rounded-base text-xs font-black transition flex items-center gap-1.5 shadow-neo-sm hover:translate-x-[1px] hover:translate-y-[1px]"
+                  className="bg-blue-100 hover:bg-blue-200 text-black border-2 border-black px-3 py-1.5 rounded-base text-xs font-black transition flex items-center gap-1.5 shadow-neo-sm hover:translate-x-[1px] hover:translate-y-[1px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black"
                 >
                   <BarChart3 className="w-3.5 h-3.5 stroke-[2.5px]" />
                   <span>Analytics</span>

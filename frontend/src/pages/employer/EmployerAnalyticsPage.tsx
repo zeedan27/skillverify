@@ -80,14 +80,14 @@ export const EmployerAnalyticsPage: React.FC = () => {
 
   if (error || !data) {
     return (
-      <div className="min-h-screen bg-[#FFFDF5] bg-grid-pattern py-16 px-4 flex justify-center items-center">
+      <div className="min-h-screen bg-[#FFFDF5] dark:bg-zinc-950 bg-grid-pattern py-16 px-4 flex justify-center items-center">
         <div className="max-w-md w-full p-8 bg-white dark:bg-zinc-900 rounded-2xl border-3 border-black dark:border-white shadow-neo-lg text-center space-y-4">
           <AlertCircle className="w-12 h-12 text-red-600 mx-auto" />
           <h3 className="text-lg font-black text-black dark:text-white">Analytics Unavailable</h3>
-          <p className="text-xs text-slate-600 font-medium">{error || 'Could not retrieve data'}</p>
+          <p className="text-xs text-slate-600 dark:text-zinc-300 font-medium">{error || 'Could not retrieve data'}</p>
           <Link
             to="/employer/dashboard"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border-2 border-black dark:border-white bg-neo-yellow text-black dark:text-white text-xs font-black uppercase tracking-wider shadow-neo hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border-2 border-black bg-neo-yellow text-black text-xs font-black uppercase tracking-wider shadow-neo hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition"
           >
             <span>Return to Dashboard</span>
           </Link>
@@ -99,13 +99,13 @@ export const EmployerAnalyticsPage: React.FC = () => {
   const maxDistribution = Math.max(...Object.values(data.distribution), 1);
 
   return (
-    <div className="min-h-screen bg-[#FFFDF5] bg-grid-pattern py-10 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#FFFDF5] dark:bg-zinc-950 bg-grid-pattern py-10 px-4 sm:px-6 lg:px-8">
       <div className="max-w-6xl mx-auto space-y-8">
         {/* Navigation Bar */}
         <div className="flex items-center justify-between">
           <Link
             to="/employer/dashboard"
-            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 border-black dark:border-white bg-white dark:bg-zinc-900 shadow-neo text-xs font-black uppercase tracking-wider hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition"
+            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 border-black dark:border-white bg-white dark:bg-zinc-900 text-black dark:text-white shadow-neo text-xs font-black uppercase tracking-wider hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Dashboard</span>
@@ -113,9 +113,9 @@ export const EmployerAnalyticsPage: React.FC = () => {
 
           <Link
             to={`/employer/jobs/${jobId}/leaderboard`}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border-2 border-black dark:border-white bg-neo-yellow text-black dark:text-white text-xs font-black uppercase tracking-wider shadow-neo hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border-2 border-black bg-neo-yellow text-black text-xs font-black uppercase tracking-wider shadow-neo hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition"
           >
-            <Trophy className="w-4 h-4 text-black dark:text-white" />
+            <Trophy className="w-4 h-4 text-black" />
             <span>Candidate Leaderboard →</span>
           </Link>
         </div>
@@ -134,14 +134,14 @@ export const EmployerAnalyticsPage: React.FC = () => {
             <h1 className="text-2xl sm:text-3xl font-black text-black dark:text-white tracking-tight">
               {data.jobTitle}
             </h1>
-            <p className="text-xs font-semibold text-slate-600">
+            <p className="text-xs font-semibold text-slate-600 dark:text-zinc-300">
               End-to-end telemetry on assessment conversion, grooming completion, and score distribution.
             </p>
           </div>
 
-          <div className="flex items-center gap-3 p-3.5 rounded-xl border-2 border-black dark:border-white bg-[#FFFDF5] shadow-neo shrink-0">
-            <span className="text-xs font-black uppercase text-slate-600">Passing Threshold:</span>
-            <span className="text-lg font-black text-black dark:text-white bg-neo-mint px-2.5 py-0.5 rounded border-2 border-black dark:border-white font-mono">
+          <div className="flex items-center gap-3 p-3.5 rounded-xl border-2 border-black dark:border-white bg-[#FFFDF5] dark:bg-zinc-800 shadow-neo shrink-0">
+            <span className="text-xs font-black uppercase text-slate-600 dark:text-zinc-300">Passing Threshold:</span>
+            <span className="text-lg font-black text-black bg-neo-mint px-2.5 py-0.5 rounded border-2 border-black font-mono">
               {data.passingScore}%
             </span>
           </div>
@@ -210,9 +210,9 @@ export const EmployerAnalyticsPage: React.FC = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* Stage 1: Initial Attempt */}
-            <div className="p-5 rounded-2xl border-2 border-black dark:border-white bg-[#FFFDF5] shadow-neo space-y-3">
+            <div className="p-5 rounded-2xl border-2 border-black dark:border-white bg-[#FFFDF5] dark:bg-zinc-800/80 shadow-neo space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded border border-black dark:border-white bg-neo-yellow text-black dark:text-white font-mono">
+                <span className="text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded border border-black bg-neo-yellow text-black font-mono">
                   STAGE 1
                 </span>
                 <span className="text-xs font-black text-black dark:text-white font-mono">
@@ -222,14 +222,14 @@ export const EmployerAnalyticsPage: React.FC = () => {
               <h3 className="text-sm font-black text-black dark:text-white">Initial Assessment</h3>
 
               <div className="space-y-2 pt-2 text-xs">
-                <div className="flex items-center justify-between p-2 rounded-lg bg-neo-mint/40 border border-black dark:border-white font-bold">
+                <div className="flex items-center justify-between p-2 rounded-lg bg-neo-mint/40 dark:bg-emerald-950/60 border border-black dark:border-white font-bold">
                   <span className="text-black dark:text-white flex items-center gap-1.5">
                     <CheckCircle2 className="w-4 h-4 text-black dark:text-white" />
                     Passed Direct
                   </span>
                   <span className="font-mono font-black text-black dark:text-white">{data.funnel.stage1Passed}</span>
                 </div>
-                <div className="flex items-center justify-between p-2 rounded-lg bg-amber-100 border border-black dark:border-white font-bold">
+                <div className="flex items-center justify-between p-2 rounded-lg bg-amber-100 border border-black font-bold">
                   <span className="text-amber-900 flex items-center gap-1.5">
                     <BookOpen className="w-4 h-4 text-amber-900" />
                     Grooming Req.
@@ -240,9 +240,9 @@ export const EmployerAnalyticsPage: React.FC = () => {
             </div>
 
             {/* Stage 2: Grooming Course */}
-            <div className="p-5 rounded-2xl border-2 border-black dark:border-white bg-[#FFFDF5] shadow-neo space-y-3">
+            <div className="p-5 rounded-2xl border-2 border-black dark:border-white bg-[#FFFDF5] dark:bg-zinc-800/80 shadow-neo space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded border border-black dark:border-white bg-amber-200 text-amber-950 font-mono">
+                <span className="text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded border border-black bg-amber-200 text-amber-950 font-mono">
                   STAGE 2
                 </span>
                 <span className="text-xs font-black text-black dark:text-white font-mono">
@@ -252,13 +252,13 @@ export const EmployerAnalyticsPage: React.FC = () => {
               <h3 className="text-sm font-black text-black dark:text-white">Grooming Modules</h3>
 
               <div className="space-y-2 pt-2 text-xs">
-                <div className="flex items-center justify-between p-2 rounded-lg bg-neo-mint/40 border border-black dark:border-white font-bold">
+                <div className="flex items-center justify-between p-2 rounded-lg bg-neo-mint/40 dark:bg-emerald-950/60 border border-black dark:border-white font-bold">
                   <span className="text-black dark:text-white">100% Completed</span>
                   <span className="font-mono font-black text-black dark:text-white">{data.funnel.stage2GroomingCompleted}</span>
                 </div>
                 <div className="flex items-center justify-between p-2 rounded-lg bg-white dark:bg-zinc-900 border border-black dark:border-white font-bold">
-                  <span className="text-slate-600">In Progress</span>
-                  <span className="font-mono font-black text-amber-700">
+                  <span className="text-slate-600 dark:text-zinc-300">In Progress</span>
+                  <span className="font-mono font-black text-amber-700 dark:text-amber-400">
                     {Math.max(0, data.funnel.stage2GroomingEnrolled - data.funnel.stage2GroomingCompleted)}
                   </span>
                 </div>
@@ -266,9 +266,9 @@ export const EmployerAnalyticsPage: React.FC = () => {
             </div>
 
             {/* Stage 3: Final Re-Attempt */}
-            <div className="p-5 rounded-2xl border-2 border-black dark:border-white bg-[#FFFDF5] shadow-neo space-y-3">
+            <div className="p-5 rounded-2xl border-2 border-black dark:border-white bg-[#FFFDF5] dark:bg-zinc-800/80 shadow-neo space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded border border-black dark:border-white bg-neo-mint text-black dark:text-white font-mono">
+                <span className="text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded border border-black bg-neo-mint text-black font-mono">
                   STAGE 3
                 </span>
                 <span className="text-xs font-black text-black dark:text-white font-mono">
@@ -278,7 +278,7 @@ export const EmployerAnalyticsPage: React.FC = () => {
               <h3 className="text-sm font-black text-black dark:text-white">Final Re-Attempt</h3>
 
               <div className="space-y-2 pt-2 text-xs">
-                <div className="flex items-center justify-between p-2 rounded-lg bg-neo-mint/60 border border-black dark:border-white font-bold">
+                <div className="flex items-center justify-between p-2 rounded-lg bg-neo-mint/60 dark:bg-emerald-950/70 border border-black dark:border-white font-bold">
                   <span className="text-black dark:text-white flex items-center gap-1.5">
                     <CheckCircle2 className="w-4 h-4 text-black dark:text-white" />
                     Final Passed

@@ -134,7 +134,7 @@ export const EmployerProfilePage: React.FC = () => {
               {profile?._id && (
                 <Link
                   to={`/companies/${profile._id}`}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-black dark:border-white bg-[#FFFDF5] shadow-neo text-xs font-black uppercase text-black dark:text-white hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 border-black dark:border-white bg-[#FFFDF5] dark:bg-zinc-800 shadow-neo text-xs font-black uppercase text-black dark:text-white hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition"
                 >
                   <span>Public View</span>
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -142,8 +142,8 @@ export const EmployerProfilePage: React.FC = () => {
               )}
 
               {savedSuccess && (
-                <span className="inline-flex items-center gap-1 text-xs font-black text-black dark:text-white bg-neo-mint px-3 py-1.5 rounded-xl border-2 border-black dark:border-white shadow-neo">
-                  <CheckCircle2 className="w-4 h-4 text-black dark:text-white" />
+                <span className="inline-flex items-center gap-1 text-xs font-black text-black bg-neo-mint px-3 py-1.5 rounded-xl border-2 border-black shadow-neo">
+                  <CheckCircle2 className="w-4 h-4 text-black" />
                   Saved!
                 </span>
               )}
@@ -152,7 +152,7 @@ export const EmployerProfilePage: React.FC = () => {
 
           <form onSubmit={handleSave} className="space-y-6">
             {/* Logo Section */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6 p-5 bg-[#FFFDF5] rounded-xl border-2 border-black dark:border-white shadow-neo">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6 p-5 bg-[#FFFDF5] dark:bg-zinc-800/80 rounded-xl border-2 border-black dark:border-white shadow-neo">
               <div className="relative w-20 h-20 rounded-xl bg-white dark:bg-zinc-900 border-2 border-black dark:border-white overflow-hidden flex items-center justify-center shadow-neo shrink-0">
                 {profile?.logoUrl ? (
                   <img
@@ -169,11 +169,11 @@ export const EmployerProfilePage: React.FC = () => {
                 <span className="block text-xs font-black uppercase tracking-wider text-black dark:text-white">
                   Company Branding Logo
                 </span>
-                <p className="text-xs text-slate-600 font-medium">
+                <p className="text-xs text-slate-600 dark:text-zinc-300 font-medium">
                   Displayed across job circular listings, verified scorecards, and public employer profile pages.
                 </p>
                 <div className="flex items-center gap-3 pt-1">
-                  <label className="cursor-pointer bg-white dark:bg-zinc-900 border-2 border-black dark:border-white hover:bg-slate-50 text-black dark:text-white text-xs font-black uppercase tracking-wider px-3.5 py-1.5 rounded-xl shadow-neo hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition inline-flex items-center">
+                  <label className="cursor-pointer bg-white dark:bg-zinc-900 border-2 border-black dark:border-white hover:bg-slate-50 dark:hover:bg-zinc-800 text-black dark:text-white text-xs font-black uppercase tracking-wider px-3.5 py-1.5 rounded-xl shadow-neo hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition inline-flex items-center">
                     <span>Upload Logo</span>
                     <input
                       type="file"
@@ -205,7 +205,7 @@ export const EmployerProfilePage: React.FC = () => {
                   required
                   value={profile?.companyName || ''}
                   onChange={(e) => setProfile({ ...profile, companyName: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border-2 border-black dark:border-white bg-[#FFFDF5] text-xs font-bold text-black dark:text-white focus:outline-none focus:bg-white dark:bg-zinc-900 focus:shadow-neo transition"
+                  className="w-full px-4 py-3 rounded-xl border-2 border-black dark:border-white bg-[#FFFDF5] dark:bg-zinc-800 text-xs font-bold text-black dark:text-white focus:outline-none focus:bg-white dark:focus:bg-zinc-900 focus:shadow-neo transition"
                 />
               </div>
               <div>
@@ -217,7 +217,7 @@ export const EmployerProfilePage: React.FC = () => {
                   value={profile?.companyWebsite || ''}
                   onChange={(e) => setProfile({ ...profile, companyWebsite: e.target.value })}
                   placeholder="https://example.com"
-                  className="w-full px-4 py-3 rounded-xl border-2 border-black dark:border-white bg-[#FFFDF5] text-xs font-bold text-black dark:text-white focus:outline-none focus:bg-white dark:bg-zinc-900 focus:shadow-neo transition"
+                  className="w-full px-4 py-3 rounded-xl border-2 border-black dark:border-white bg-[#FFFDF5] dark:bg-zinc-800 text-xs font-bold text-black dark:text-white focus:outline-none focus:bg-white dark:focus:bg-zinc-900 focus:shadow-neo transition"
                 />
               </div>
             </div>
@@ -232,7 +232,7 @@ export const EmployerProfilePage: React.FC = () => {
                   required
                   value={profile?.contactPerson || ''}
                   onChange={(e) => setProfile({ ...profile, contactPerson: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border-2 border-black dark:border-white bg-[#FFFDF5] text-xs font-bold text-black dark:text-white focus:outline-none focus:bg-white dark:bg-zinc-900 focus:shadow-neo transition"
+                  className="w-full px-4 py-3 rounded-xl border-2 border-black dark:border-white bg-[#FFFDF5] dark:bg-zinc-800 text-xs font-bold text-black dark:text-white focus:outline-none focus:bg-white dark:focus:bg-zinc-900 focus:shadow-neo transition"
                 />
               </div>
               <div>
@@ -243,7 +243,7 @@ export const EmployerProfilePage: React.FC = () => {
                   type="text"
                   value={profile?.phone || ''}
                   onChange={(e) => setProfile({ ...profile, phone: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border-2 border-black dark:border-white bg-[#FFFDF5] text-xs font-bold text-black dark:text-white focus:outline-none focus:bg-white dark:bg-zinc-900 focus:shadow-neo transition"
+                  className="w-full px-4 py-3 rounded-xl border-2 border-black dark:border-white bg-[#FFFDF5] dark:bg-zinc-800 text-xs font-bold text-black dark:text-white focus:outline-none focus:bg-white dark:focus:bg-zinc-900 focus:shadow-neo transition"
                 />
               </div>
             </div>
@@ -265,12 +265,12 @@ export const EmployerProfilePage: React.FC = () => {
         {/* Password Change Card */}
         <div className="bg-white dark:bg-zinc-900 rounded-2xl p-6 sm:p-8 border-3 border-black dark:border-white shadow-neo-lg space-y-6">
           <div className="flex items-center gap-3 pb-6 border-b-2 border-black dark:border-white">
-            <div className="w-10 h-10 rounded-xl bg-neo-yellow border-2 border-black dark:border-white flex items-center justify-center shadow-neo">
-              <Key className="w-5 h-5 text-black dark:text-white" />
+            <div className="w-10 h-10 rounded-xl bg-neo-yellow border-2 border-black flex items-center justify-center shadow-neo">
+              <Key className="w-5 h-5 text-black" />
             </div>
             <div>
               <h2 className="text-lg font-black text-black dark:text-white">Change Password</h2>
-              <p className="text-xs font-semibold text-slate-600">
+              <p className="text-xs font-semibold text-slate-600 dark:text-zinc-300">
                 Update account authentication credentials securely
               </p>
             </div>
@@ -278,10 +278,11 @@ export const EmployerProfilePage: React.FC = () => {
 
           {passwordStatus && (
             <div
-              className={`p-3.5 rounded-xl border-2 border-black dark:border-white shadow-neo text-xs font-black ${
+              role="alert"
+              className={`p-3.5 rounded-xl border-2 border-black shadow-neo text-xs font-black ${
                 passwordStatus.isError
                   ? 'bg-red-50 text-red-900'
-                  : 'bg-neo-mint text-black dark:text-white'
+                  : 'bg-neo-mint text-black'
               }`}
             >
               {passwordStatus.message}
@@ -298,7 +299,7 @@ export const EmployerProfilePage: React.FC = () => {
                 required
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border-2 border-black dark:border-white bg-[#FFFDF5] text-xs font-bold text-black dark:text-white focus:outline-none focus:bg-white dark:bg-zinc-900 focus:shadow-neo transition"
+                className="w-full px-3.5 py-2.5 rounded-xl border-2 border-black dark:border-white bg-[#FFFDF5] dark:bg-zinc-800 text-xs font-bold text-black dark:text-white focus:outline-none focus:bg-white dark:focus:bg-zinc-900 focus:shadow-neo transition"
               />
             </div>
             <div>
@@ -311,7 +312,7 @@ export const EmployerProfilePage: React.FC = () => {
                 minLength={6}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border-2 border-black dark:border-white bg-[#FFFDF5] text-xs font-bold text-black dark:text-white focus:outline-none focus:bg-white dark:bg-zinc-900 focus:shadow-neo transition"
+                className="w-full px-3.5 py-2.5 rounded-xl border-2 border-black dark:border-white bg-[#FFFDF5] dark:bg-zinc-800 text-xs font-bold text-black dark:text-white focus:outline-none focus:bg-white dark:focus:bg-zinc-900 focus:shadow-neo transition"
               />
             </div>
             <div>
@@ -324,7 +325,7 @@ export const EmployerProfilePage: React.FC = () => {
                 minLength={6}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border-2 border-black dark:border-white bg-[#FFFDF5] text-xs font-bold text-black dark:text-white focus:outline-none focus:bg-white dark:bg-zinc-900 focus:shadow-neo transition"
+                className="w-full px-3.5 py-2.5 rounded-xl border-2 border-black dark:border-white bg-[#FFFDF5] dark:bg-zinc-800 text-xs font-bold text-black dark:text-white focus:outline-none focus:bg-white dark:focus:bg-zinc-900 focus:shadow-neo transition"
               />
             </div>
 
