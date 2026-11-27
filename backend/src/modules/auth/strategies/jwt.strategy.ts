@@ -4,6 +4,7 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
 import { TokenPayload, UserStatus } from '@skillverify/shared';
 import { UsersService } from '../../users/users.service';
+import { resolveJwtSecret } from '../auth.service';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -14,9 +15,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey:
-        configService.get<string>('JWT_SECRET') ||
-        'skillverify_jwt_super_secret_key_2026_cse4181',
+      secretOrKey: resolveJwtSecret(configService, 'JWT_SECRET'),
     });
   }
 

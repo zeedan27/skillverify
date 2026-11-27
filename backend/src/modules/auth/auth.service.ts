@@ -21,8 +21,41 @@ import {
 import * as bcrypt from 'bcrypt';
 import * as crypto from 'crypto';
 
-const LEGACY_JWT_PLACEHOLDER = 'skillverify_jwt_super_secret_key_2026_cse4181';
-const LEGACY_REFRESH_PLACEHOLDER = 'skillverify_jwt_refresh_secret_key_2026_cse4181';
+export const LEGACY_JWT_PLACEHOLDER = 'skillverify_jwt_super_secret_key_2026_cse4181';
+export const LEGACY_REFRESH_PLACEHOLDER = 'skillverify_jwt_refresh_secret_key_2026_cse4181';
+const MIN_PRODUCTION_SECRET_LENGTH = 32;
+
+export function resolveJwtSecret(
+  configService: Pick<ConfigService, 'get'> | undefined,
+  key: 'JWT_SECRET' | 'JWT_REFRESH_SECRET',
+): string {
+  const rawNodeEnv =
+    process.env.NODE_ENV !== undefined
+      ? process.env.NODE_ENV
+      : configService?.get<string>('NODE_ENV');
+  const nodeEnv = (rawNodeEnv ?? '').trim().toLowerCase();
+  const isLocalDevOrTest = nodeEnv === 'development' || nodeEnv === 'test';
+
+  const rawSecret = (configService?.get<string>(key) ?? '').trim();
+  const fallback =
+    key === 'JWT_SECRET' ? LEGACY_JWT_PLACEHOLDER : LEGACY_REFRESH_PLACEHOLDER;
+
+  if (!isLocalDevOrTest) {
+    if (
+      !rawSecret ||
+      rawSecret.length < MIN_PRODUCTION_SECRET_LENGTH ||
+      rawSecret === LEGACY_JWT_PLACEHOLDER ||
+      rawSecret === LEGACY_REFRESH_PLACEHOLDER
+    ) {
+      throw new Error(
+        `Non-dev boot aborted (${nodeEnv || 'unset NODE_ENV'}): ${key} must be a non-placeholder secret of at least ${MIN_PRODUCTION_SECRET_LENGTH} characters.`,
+      );
+    }
+    return rawSecret;
+  }
+
+  return rawSecret || fallback;
+}
 
 @Injectable()
 export class AuthService implements OnModuleInit {
@@ -33,20 +66,8 @@ export class AuthService implements OnModuleInit {
   ) {}
 
   onModuleInit() {
-    if (this.configService.get<string>('NODE_ENV') === 'production') {
-      const jwtSecret = this.configService.get<string>('JWT_SECRET');
-      const refreshSecret = this.configService.get<string>('JWT_REFRESH_SECRET');
-      if (
-        !jwtSecret ||
-        jwtSecret === LEGACY_JWT_PLACEHOLDER ||
-        !refreshSecret ||
-        refreshSecret === LEGACY_REFRESH_PLACEHOLDER
-      ) {
-        throw new Error(
-          'Production boot aborted: JWT_SECRET and JWT_REFRESH_SECRET must be set to non-placeholder secrets.',
-        );
-      }
-    }
+    resolveJwtSecret(this.configService, 'JWT_SECRET');
+    resolveJwtSecret(this.configService, 'JWT_REFRESH_SECRET');
   }
 
   private sanitizeUser(user: any) {
@@ -111,8 +132,7 @@ export class AuthService implements OnModuleInit {
 
   async refreshToken(refreshToken: string): Promise<AuthTokens> {
     try {
-      const refreshSecret =
-        this.configService.get<string>('JWT_REFRESH_SECRET') || LEGACY_REFRESH_PLACEHOLDER;
+      const refreshSecret = resolveJwtSecret(this.configService, 'JWT_REFRESH_SECRET');
       const payload = this.jwtService.verify<TokenPayload>(refreshToken, {
         secret: refreshSecret,
       });
@@ -172,9 +192,8 @@ export class AuthService implements OnModuleInit {
   private async generateTokens(userId: string, email: string, role: Role): Promise<AuthTokens> {
     const payload: TokenPayload = { sub: userId, email, role };
 
-    const jwtSecret = this.configService.get<string>('JWT_SECRET') || LEGACY_JWT_PLACEHOLDER;
-    const refreshSecret =
-      this.configService.get<string>('JWT_REFRESH_SECRET') || LEGACY_REFRESH_PLACEHOLDER;
+    const jwtSecret = resolveJwtSecret(this.configService, 'JWT_SECRET');
+    const refreshSecret = resolveJwtSecret(this.configService, 'JWT_REFRESH_SECRET');
 
     const accessToken = this.jwtService.sign(payload, {
       secret: jwtSecret,

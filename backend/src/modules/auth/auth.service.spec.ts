@@ -225,4 +225,48 @@ describe('AuthService & UsersService Security (Slice 3.4)', () => {
       ).rejects.toThrow(ConflictException);
     });
   });
+
+  describe('JWT Secret Startup Enforcement (Important #1)', () => {
+    it('throws in production when secrets are missing, < 32 chars, or legacy placeholders', () => {
+      process.env.NODE_ENV = 'production';
+      delete process.env.JWT_SECRET;
+      delete process.env.JWT_REFRESH_SECRET;
+      expect(() => authService.onModuleInit()).toThrow();
+
+      process.env.JWT_SECRET = 'short-secret';
+      process.env.JWT_REFRESH_SECRET = 'a'.repeat(32);
+      expect(() => authService.onModuleInit()).toThrow();
+
+      process.env.JWT_SECRET = 'skillverify_jwt_super_secret_key_2026_cse4181';
+      process.env.JWT_REFRESH_SECRET = 'b'.repeat(32);
+      expect(() => authService.onModuleInit()).toThrow();
+    });
+
+    it('throws in staging or unset NODE_ENV when secrets are missing or placeholders', () => {
+      process.env.NODE_ENV = 'staging';
+      delete process.env.JWT_SECRET;
+      delete process.env.JWT_REFRESH_SECRET;
+      expect(() => authService.onModuleInit()).toThrow();
+
+      delete process.env.NODE_ENV;
+      process.env.JWT_SECRET = 'skillverify_jwt_super_secret_key_2026_cse4181';
+      process.env.JWT_REFRESH_SECRET = 'b'.repeat(32);
+      expect(() => authService.onModuleInit()).toThrow();
+    });
+
+    it('succeeds in production/staging with >= 32-char non-placeholder secrets and in development/test fallback', () => {
+      process.env.NODE_ENV = 'production';
+      process.env.JWT_SECRET = 'x'.repeat(32);
+      process.env.JWT_REFRESH_SECRET = 'y'.repeat(32);
+      expect(() => authService.onModuleInit()).not.toThrow();
+
+      process.env.NODE_ENV = 'development';
+      delete process.env.JWT_SECRET;
+      delete process.env.JWT_REFRESH_SECRET;
+      expect(() => authService.onModuleInit()).not.toThrow();
+
+      process.env.NODE_ENV = 'test';
+      expect(() => authService.onModuleInit()).not.toThrow();
+    });
+  });
 });
