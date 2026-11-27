@@ -45,7 +45,7 @@ All 26 variable names are declared in `.env.example` (never store raw values in 
 
 ### 3.2 Backend Deployment (Render Blueprint via `render.yaml` + `Dockerfile`)
 - **Connect Repo:** In Render Dashboard, **New + → Blueprint** → select `zeedan27/skillverify` (`main`) → detects [render.yaml](file:///d:/Projects/skillverify/render.yaml).
-- **Container & Health:** Builds `./Dockerfile` (`node:20-bookworm-slim` + system `chromium`, `PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium`, non-root `node` user) and polls `GET /api/healthz/ready`.
+- **Container & Health:** Builds `./backend/Dockerfile` (`node:20-bookworm-slim` + system `chromium`, `PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium`, non-root `node` user) and polls `GET /api/healthz/ready`.
 - **Required `sync: false` Env Vars (set in Render Dashboard):** `CLIENT_URL` (`https://<staging-frontend>.vercel.app`), `MONGODB_URI`, rotated `>= 32`-char `JWT_SECRET` & `JWT_REFRESH_SECRET`, `TOKENS_API_KEY`, and Firebase Admin vars (`FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, `FIREBASE_STORAGE_BUCKET`).
 
 ### 3.3 Frontend Deployment (Vercel Git Integration via `vercel.json`)

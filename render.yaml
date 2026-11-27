@@ -2,7 +2,7 @@ services:
   - type: web
     name: skillverify-api-staging
     runtime: docker
-    dockerfilePath: ./Dockerfile
+    dockerfilePath: ./backend/Dockerfile
     dockerContext: .
     # Use 'starter' for always-on staging/prod (avoids Render Free 15m idle spin-down cold starts).
     # Switch to 'free' only for non-SLA demos where 50s wakeups are acceptable.
