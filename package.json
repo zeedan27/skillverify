@@ -15,6 +15,7 @@
     "build": "npm --workspace=shared run build && npm --workspace=backend run build && npm --workspace=frontend run build",
     "verify:db": "node scripts/verify-db.js",
     "verify:storage": "node scripts/verify-storage.js",
+    "verify:ai": "node scripts/verify-tokens-bd.js",
     "seed": "node scripts/seed.js"
   },
   "devDependencies": {

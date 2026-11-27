@@ -1,0 +1,16 @@
+{
+  "typecheck-at-stop": {
+    "enabled": true,
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"npm\" --workspace=backend exec -- tsc --noEmit",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -2,7 +2,8 @@
 > **AUTHORITATIVE DOCUMENT — DO NOT MODIFY WITHOUT TEAM REVIEW**
 > All TypeScript interfaces defined here govern the entire codebase.
 > Backend schemas and Frontend types must mirror these definitions exactly.
-> Updated: 2026-10-03 | Version: 1.2.0 | Governed by: Lead Developer System Pilot
+> Governed by S.C.O.P.E. (`AGENTS.md` + `architecture/schemas.md`)
+> Updated: 2026-11-24 | Version: 1.3.0 | Governed by: Lead Developer System Pilot
 
 ---
 
@@ -459,6 +460,7 @@ export interface CVTemplateData {
   email: string;
   phone: string;
   headline?: string;
+  profilePhotoUrl?: string;
   skills: string[];
   education: Education[];
   experience: WorkExperience[];
@@ -677,6 +679,49 @@ export interface JobMatch {
   missingSkills: string[];
 }
 
+export type AiEngineProvider =
+  | 'auto'
+  | 'tokens-bd'
+  | 'ollama-cloud'
+  | 'ollama-local'
+  | 'template';
+
+export type AiGenerationSource =
+  | 'tokens-bd'
+  | 'gemma4-cloud'
+  | 'llama3-local'
+  | 'template';
+
+export interface TokensModelOption {
+  id: string;
+  name: string;
+  provider: string;
+  contextWindow: string;
+  usdPer1M: { input: number; output: number };
+  bdtPer1M: { input: number; output: number };
+  recommendedFor: string;
+  availableOnKey?: boolean;
+}
+
+export interface AiGatewayStatusResponse {
+  tokensBd: {
+    configured: boolean;
+    reachable: boolean;
+    defaultModel: string;
+    planName?: string | null;
+    planTier?: string | null;
+    walletBalanceUsd?: number | null;
+    monthlySpendCapUsd?: number | null;
+    models: TokensModelOption[];
+    warning?: string;
+  };
+  ollama: {
+    host: string;
+    cloudModel: string;
+    localModel: string;
+  };
+}
+
 export interface GenerateQuizAiDto {
   jobId: string;
   count?: number;
@@ -686,12 +731,67 @@ export interface GenerateQuizAiDto {
     hard: number;
   };
   multiRatio?: number;
+  provider?: AiEngineProvider;
+  model?: string;
 }
 
 export interface GeneratedQuizResponse {
   questions: Omit<QuizQuestion, '_id'>[];
-  source: 'gemma4-cloud' | 'llama3-local' | 'template';
+  source: AiGenerationSource;
+  modelUsed?: string;
+  requestId?: string;
+  usage?: {
+    promptTokens?: number;
+    completionTokens?: number;
+    totalTokens?: number;
+  };
   warnings?: string[];
+}
+
+export interface GenerateCourseAiDto {
+  jobId: string;
+  moduleCount?: number;
+  includeCheckpoints?: boolean;
+  provider?: AiEngineProvider;
+  model?: string;
+}
+
+export interface GeneratedCourseResponse {
+  title: string;
+  description: string;
+  modules: Omit<CourseModule, '_id'>[];
+  source: AiGenerationSource;
+  modelUsed?: string;
+  requestId?: string;
+  usage?: {
+    promptTokens?: number;
+    completionTokens?: number;
+    totalTokens?: number;
+  };
+  warnings?: string[];
+}
+
+export interface GenerateSkillBriefDto {
+  jobId: string;
+  provider?: AiEngineProvider;
+  model?: string;
+}
+
+export interface SkillGapBriefResponse {
+  jobId: string;
+  matchPercent: number;
+  matchedSkills: string[];
+  missingSkills: string[];
+  summary: string;
+  studySteps: {
+    skill: string;
+    priority: 'high' | 'medium' | 'low';
+    focusTopics: string[];
+    practiceTask: string;
+  }[];
+  source: AiGenerationSource;
+  modelUsed?: string;
+  requestId?: string;
 }
 ```
 
@@ -792,7 +892,9 @@ RULE-020: Skill badges are generated server-side only upon PASSED or FINAL_PASSE
 RULE-021: Direct messaging is strictly restricted between an employer and applicants who have attained PASSED or FINAL_PASSED for that specific employer's job
 RULE-022: Interview scheduling and offer issuance may only be initiated by the owning employer for candidates currently in an active pipeline stage
 RULE-023: Public portfolio view (/verify/:slug) only reveals opt-in verified credentials (skills, badges, quiz scores) and MUST NEVER expose private applicant contact details (email, phone)
-RULE-024: AI-generated quiz questions are always saved as unattached drafts; employers or admins must review, verify answer keys, and explicitly confirm attachment before the quiz goes live
+RULE-024: AI-generated quiz questions and grooming courses are always saved as unattached drafts; employers or admins must review, verify answer keys, and explicitly confirm attachment before going live
+RULE-025: TOKENS_API_KEY remains strictly server-side; client requests may only select server-approved providers and curated models under per-user rate limits and max_tokens caps
+RULE-026: Applicant AI skill-gap briefs derive strictly from public JobCircular metadata and ApplicantProfile—never accessing Quiz questions, options, or answer keys (reinforces RULE-012)
 ```
 
 ---
@@ -828,3 +930,4 @@ RULE-024: AI-generated quiz questions are always saved as unattached drafts; emp
 | 1.0.0 | 2026-09-01 | Antigravity (Lead Pilot) | Initial constitution created; all interfaces locked for Week 1 |
 | 1.1.0 | 2026-10-03 | Antigravity (Lead Pilot) | Added ApplicationStatus, Pipeline management, Password reset DTOs, Profile update DTOs, Multi-answer quiz support, Server timer & integrity flags, Rules 011-015 |
 | 1.2.0 | 2026-10-03 | Antigravity (Lead Pilot) | Added Notification center, Anti-cheat integrity events & question pools, Checkpoint micro-quizzes, Skill badges, Hiring pipeline scheduling/offers/messaging, Public portfolios & AI generation contracts, Rules 016-024 |
+| 1.3.0 | 2026-11-24 | Antigravity (System Pilot) | S.C.O.P.E. Cycle 1 Delta 1A alignment (`AGENTS.md` + `architecture/schemas.md`); added `profilePhotoUrl` on `CVTemplateData`, Tokens.bd AI Gateway contracts (`AiEngineProvider`, `AiGatewayStatusResponse`, `GenerateCourseAiDto`, `GenerateSkillBriefDto`), and `RULE-025`/`RULE-026` |

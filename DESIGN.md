@@ -1,6 +1,6 @@
 # SkillVerify Design System & UI Specification
 > **Aesthetic DNA: Soft Neo-Brutalism** (Inspired by [VibeMastery.io](https://vibemastery.io/))  
-> **Document Version:** 1.0.0  
+> **Document Version:** 1.1.0  
 > **Target Platform:** SkillVerify Web Application & Landing Page  
 > **Governing Standards:** Conforms to `gemini.md` (Constitutional Data-First Architecture)
 
@@ -303,6 +303,17 @@ module.exports = {
 };
 ```
 
+### 8.1 Token Aliases & Dark-Mode Contrast Invariant (Cycle 1 Track C)
+
+To ensure every component renders its intended Soft Neo-Brutalist fill without transparent utilities, `frontend/tailwind.config.js` MUST define the following token aliases alongside `main` and `success-mint`:
+* `'neo-yellow': '#FFDC58'` (alias of `main`)
+* `'neo-mint': '#B4F481'` (alias of `success-mint`)
+
+**Mandatory Contrast Invariant (WCAG 2.1 AA):**
+* Any surface with a light or bright Neo-Brutalist fill (`bg-main`, `bg-neo-yellow`, `bg-success-mint`, `bg-neo-mint`, `bg-yellow-50`, `bg-yellow-100`, `bg-yellow-200`, `bg-amber-100`, `bg-amber-300`, `bg-emerald-100`, `bg-rose-100`, `bg-[#FFFDF5]`) MUST retain `text-black` (or dark ink such as `text-amber-950` / `text-emerald-950`) in **both** light and dark modes—never pair `dark:text-white` with a light fill.
+* Any destructive/alert red fill (`bg-alert-red`, `bg-red-500`) MUST retain `text-white` in both light and dark modes—never pair `dark:text-black` with `bg-alert-red`.
+* Only neutral adaptive surfaces (`bg-white dark:bg-zinc-900`, `bg-canvas dark:bg-zinc-950`) invert text to `dark:text-white`.
+
 ---
 
 ## 9. Conclusion & Developer Checklist
@@ -314,3 +325,42 @@ Before pushing any frontend component in SkillVerify:
 * [ ] Does the button feature the mechanical press translation (`hover:translate-x-[2px] hover:translate-y-[2px]`)?
 * [ ] Are important badges slightly slanted (`-rotate-1` or `-rotate-2`) for humanized neo-brutalist charm?
 * [ ] Does the page or hero incorporate the blueprint graph-paper SVG pattern?
+
+---
+
+## 10. Cycle 1 Delta Component & Surface Recipes
+
+> All Cycle 1 extensions strictly preserve Soft Neo-Brutalist geometry (`border-2`/`border-3 border-black`, hard `0px`-blur offset shadows, `150ms` tactile press physics) and follow fixed `rem` scale (`Operate` mode) or artifact-first focus (`Experience` mode).
+
+### 10.1 Shared `AiEngineSelector` & Gateway Status Strip (`Operate` Mode)
+* **Layout:** Compact 2-column control strip (`grid-cols-1 sm:grid-cols-2 gap-3`) paired with a single-line live gateway status badge.
+* **Provider Options:** `Auto (Tokens.bd → Ollama → Template)`, `Tokens.bd Cloud`, `Ollama Cloud (Gemma 4)`, `Ollama Local (Llama 3)`, `Built-in Template`.
+* **Model Picker:** Populated dynamically from `GET /api/ai/status` curated allowlist (`TokensModelOption[]`), displaying model name + BDT (`৳`) and USD (`\$`) input/output pricing per 1M tokens (e.g., `DeepSeek V4.1 Flash 1017 — ৳37.5 / ৳150 · $0.30 / $1.20 per 1M`).
+* **Status Pill:**
+  * Online & funded: `bg-success-mint text-black border-2 border-black` → `"Tokens.bd Ready • Wallet $X.XX"` (or plan tier).
+  * Unconfigured / unreachable: `bg-amber-300 text-black border-2 border-black` → `"Tokens.bd Offline → Fallback Ready"`.
+* **Security (`RULE-025`):** Never accepts or displays raw `TOKENS_API_KEY`; client only submits server-approved `provider` and `model` IDs.
+
+### 10.2 `AiCourseGeneratorModal` (`Operate` Mode — `CourseCreatorPage`)
+* **Framing:** Matches `AiQuizGeneratorModal` (`max-w-2xl`, `bg-[#FFFDF5] text-black`, `border-3 border-black rounded-2xl shadow-neo-lg`).
+* **Controls:**
+  * `Module Count` numeric/select (`3` to `6` modules).
+  * `Include Checkpoint Micro-Quizzes (RULE-019)` checkbox toggle.
+  * Shared `AiEngineSelector` + Gateway Status Strip.
+* **Draft Review & RULE-024 Banner:** Explicit amber banner (`bg-amber-100 text-amber-950 border-2 border-black`) clarifying that generated modules and checkpoints are unattached drafts until saved.
+* **Preview & Actions:** Scrollable module cards displaying module type (`TEXT` / `VIDEO` / `FILE`), learning content summary, and checkpoint question/answer preview (`bg-neo-mint text-black` for correct options). Footer CTAs: `"Append Modules"` and `"Replace Curriculum Draft"`.
+
+### 10.3 Inline `SkillGapBriefPanel` (`Operate` Mode — `JobDetailsPage`)
+* **Placement:** Inline expandable `NeoCard` directly inside the Required Skills / Remediation section for authenticated Applicants (no modal interruption, per `Operate` mode standards).
+* **Header:** Title `"Personalized Skill-Gap Study Plan"` + compact `AiEngineSelector` + `"Generate Study Plan"` primary `NeoButton`.
+* **Body:** Concise 2–3 sentence readiness summary paired with prioritized `studySteps` rows (`High` in `bg-rose-100 text-black`, `Medium` in `bg-amber-100 text-black`, `Low` in `bg-neo-mint text-black`), bulleted focus topics, and one concrete practice task per missing skill.
+* **Attribution & Privacy (`RULE-026`):** Footer note displaying `source` / `modelUsed` and confirming the study plan uses only public circular requirements and profile skills—never assessment questions or answer keys.
+
+### 10.4 Public Cryptographic Badge Verifier (`/verify` — `Experience` Mode)
+* **Surface Canvas:** Public route over `.bg-grid-pattern` opening directly with the centered verification card (`max-w-2xl mx-auto`, `border-4 border-black rounded-base shadow-neo-lg bg-white dark:bg-zinc-900`).
+* **Interactive Lookup Bar:** Accessible `<label>` + bold `font-mono uppercase tracking-widest` 12-character code input (`placeholder="E.G. 9F4A2C81B07E"`) + `"Verify Credential"` `NeoButton`. Supports `/verify?code=<12-char>` URL query auto-lookup.
+* **Three Output States:**
+  1. **Idle / Empty State:** Explains how 12-character hex codes are issued (`RULE-020`) and invites pasting a code from a CV or badge card.
+  2. **Verified Certificate Card:** Metallic tier accent (`Gold` `#FEF08A`, `Silver` `#F1F5F9`, `Bronze` `#FFEDD5` with `text-black`), inverted black `"VERIFIED VALID"` sticker, candidate display name, verified skill, score `%`, job title, company name, issued date, and `RULE-023` zero-PII seal.
+  3. **Invalid / Not Found Alert:** High-contrast `bg-red-50 border-2 border-black text-black` card explaining no matching certificate exists and how to check for typos.
+* **Entry Links:** Exposed in `Navbar` (`Verify Badge`), `LandingPage` verification callout, and `PublicPortfolioPage` (`/verify/:slug`).
