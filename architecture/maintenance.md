@@ -39,7 +39,7 @@ All 26 variable names are declared in `.env.example` (never store raw values in 
 1. Confirm `git status` is clean and `.gitignore` / `.dockerignore` exclude `.env`, `.env.*` (except `.env.example`), `.data/`, `.tmp/`, `dist/`, `node_modules/`.
 2. Confirm GitHub Actions CI (`.github/workflows/ci.yml`) is green on `main` (`secret-scan` + `verify-and-build`).
 3. **Host Limits & Preview Isolation:**
-   - **Render (`render.yaml` + `Dockerfile`):** Free web services spin down after 15m idle (~50s cold starts, ephemeral filesystem); `render.yaml` targets `plan: starter` (always-on, predictable flat-rate quota) for commercial/staging SLA. Firebase Storage handles all durable PDFs/assets.
+   - **Render (`render.yaml` + `backend/Dockerfile`):** Free web services spin down after 15m idle (~50s cold starts, 512MB RAM, ephemeral filesystem); `render.yaml` targets `plan: free` for no-card staging evaluation and upgrades to `plan: starter` for commercial/always-on SLA. Firebase Storage handles all durable PDFs/assets.
    - **Vercel (`vercel.json`):** Commercial-eligible on Pro (Hobby is non-commercial); configure Vercel spend management hard limits to prevent metered bandwidth/build overages.
    - **Side-Effect Isolation:** Staging uses dedicated staging `MONGODB_URI`, staging `FIREBASE_STORAGE_BUCKET`, `ALLOW_DEV_RESET_TOKEN_PREVIEW=false`, and a spend-capped `TOKENS_API_KEY`. No background cron jobs or live outbound email senders exist in Cycle 1.
 

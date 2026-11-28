@@ -4,9 +4,9 @@ services:
     runtime: docker
     dockerfilePath: ./backend/Dockerfile
     dockerContext: .
-    # Use 'starter' for always-on staging/prod (avoids Render Free 15m idle spin-down cold starts).
-    # Switch to 'free' only for non-SLA demos where 50s wakeups are acceptable.
-    plan: starter
+    # 'free' enables no-card staging evaluation (15m idle spin-down, 512MB RAM).
+    # Upgrade to 'starter' before commercial production SLA to avoid cold starts.
+    plan: free
     region: singapore
     autoDeploy: true
     healthCheckPath: /api/healthz/ready
