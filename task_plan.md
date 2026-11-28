@@ -163,7 +163,7 @@
 ---
 
 ## Phase 5 — E: Execution, CI/CD & Gate 2 Production Readiness
-*Status: Executed — Paused at Gate 2 Production Readiness Approval Checkpoint (`2026-11-27`) | Governed by `AGENTS.md`, `references/caching-and-scaling.md`, `references/skills-and-safety.md` (Deploy Rule)*
+*Status: Completed Execution & Gate 2 Staging Verified (`2026-11-28`) | Governed by `AGENTS.md`, `references/caching-and-scaling.md`, `references/skills-and-safety.md` (Deploy Rule)*
 
 - [x] **Read Phase 5 Skills & References First:** `scope/SKILL.md`, `references/caching-and-scaling.md`, `references/skills-and-safety.md`, `references/config-templates.md`, `requesting-code-review/SKILL.md` + `code-reviewer.md`, `verification-before-completion/SKILL.md`
 - [x] **Slice 5.1 (`3b1b450` | Layer 7 CI & Secret Scanning | 2 files):**
@@ -189,9 +189,10 @@
 - [x] **Slice 5.8 (Render Docker Blueprint, Gate 2 ADRs & Updated Verification | 3 infra + docs):**
   - Added multi-stage Chromium `Dockerfile`, `.dockerignore`, and `render.yaml` Blueprint (`starter` SLA + `/api/healthz/ready` + `sync: false` secrets)
   - Recorded `ADR-005` (`tar@6.2.1` install-time Accepted Risk) & `ADR-006` (Vercel + Render staging topology) in `architecture/decisions.md` and updated `architecture/maintenance.md` with spin-down/quota checks and `/browser` smoke test script (`Steps → Success Criteria → Cleanup`)
-- [ ] **Gate 2 Staging Execution & Sign-Off (Hard Stop):**
-  - [x] Committed Phase 0–2 & Phase 5 governance/config docs (`966a858`), pushed `main` (`966a858` + staging prep commits pending push)
-  - [ ] Push Slices `5.6–5.8` to `origin/main`, connect Vercel + Render staging dashboards/env vars, run live `/browser` staging smoke test, and close Cycle 1 with `/learn`
+- [x] **Gate 2 Staging Execution & Sign-Off (`2026-11-28`):**
+  - [x] Committed & pushed Slices `5.6–5.8` + Render Blueprint auto-JWT config (`832b89a`) to `origin/main`
+  - [x] Deployed `skillverify-api-staging` on Render Free (`https://skillverify-api-staging-65n4.onrender.com`, MongoDB Atlas M0 + `TOKENS_API_KEY`) and wired Vercel (`https://skillverify-iota.vercel.app`, `VITE_API_BASE_URL` + Git redeploy `dpl_JCMVDuqUeADN4RqzAVJeR9ApxgXe`)
+  - [x] Executed live `/browser` Gate 2 staging smoke test (`progress.md` §9.1) — ready to commit Gate 2 docs and close Cycle 1 with `/learn`
 
 ---
 
