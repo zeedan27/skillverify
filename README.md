@@ -1,8 +1,26 @@
+![SkillVerify — Don't trust resumes. Verify them.](docs/assets/hero-banner.jpg)
+
 # SkillVerify
 
 **Proctored Skill Verification, Remedial Grooming & Tamper-Proof Credential Hiring Platform**
 
 SkillVerify replaces unverified, self-reported resume claims with role-specific proctored assessments, structured second-chance remediation courses, auto-generated verified CVs, and cryptographically verifiable skill badges—wrapped in a Soft Neo-Brutalist web experience.
+
+---
+
+## Interface Showcase
+
+Explore the verified job board, employer skill-pipeline dashboard, and cryptographic credential verification portal (`RULE-020` / `RULE-023`).
+
+![SkillVerify Showcase — Verified Job Board, Employer Dashboard, and Badge Verification Portal](docs/assets/showcase-light.png)
+
+---
+
+## AI Assessment, Grooming Course & Proctored Quiz
+
+End-to-end verification workflow: draft quiz questions with **AI / ML** (Tokens.bd Cloud Gateway with Ollama & deterministic fallback), build remediation **grooming courses with micro-checkpoints**, and deliver **proctored SkillGate assessments** with server-enforced timers and integrity telemetry.
+
+![SkillVerify Assessment Workflow — AI Assessment Generator, Course & Micro-Checkpoint Creator, and SkillGate Assessment Session](docs/assets/assessment-workflow-light.png)
 
 ---
 
@@ -42,6 +60,7 @@ skillverify/
 ├── shared/          # Canonical TypeScript contracts (@skillverify/shared)
 ├── backend/         # NestJS 10 REST API & PDF/AI engines (@skillverify/backend)
 ├── frontend/        # React 18 + Vite 5 Soft Neo-Brutalist SPA (@skillverify/frontend)
+├── docs/assets/     # README banner, shotgraft light-mode mockups & .shotspec.json sidecars
 ├── scripts/         # Connectivity & verification scripts (DB, storage, Tokens.bd AI, seed)
 ├── architecture/    # S.C.O.P.E. schemas, ADRs, SOPs, and maintenance runbooks
 ├── AGENTS.md        # Project constitution & S.C.O.P.E. gates
@@ -100,6 +119,12 @@ npm run verify:ai                  # Check auth readiness, Tokens.bd gateway & O
 npm run build                      # Full workspace build (shared + backend + frontend)
 npm --workspace=backend test       # Run backend Jest unit & pipeline tests
 ```
+
+---
+
+## Visual Assets
+
+The light-mode interface showcase and assessment workflow mockups were rendered deterministically offline using **shotgraft** with canonical `.shotspec.json` sidecars stored in [`docs/assets/`](docs/assets/).
 
 ---
 

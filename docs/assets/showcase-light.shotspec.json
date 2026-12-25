@@ -1,0 +1,53 @@
+{
+  "background": {
+    "angleDeg": 135,
+    "patternOpacity": 0.14,
+    "preset": "archival-paper"
+  },
+  "canvas": {
+    "padding": 64,
+    "pixelRatio": 1,
+    "preset": "bento-2x2"
+  },
+  "frame": {
+    "borderRing": true,
+    "cornerRadius": 16,
+    "style": "browser-chrome",
+    "url": "skillverify.app"
+  },
+  "grain": {
+    "baseFrequency": 0.75,
+    "enabled": true,
+    "numOctaves": 3,
+    "opacity": 0.06,
+    "seed": 42
+  },
+  "inputs": [
+    {
+      "kind": "image",
+      "path": "docs/assets/raw/jobs-light.png"
+    },
+    {
+      "kind": "image",
+      "path": "docs/assets/raw/employer-dashboard-light.png"
+    },
+    {
+      "kind": "image",
+      "path": "docs/assets/raw/verify-light.png"
+    }
+  ],
+  "layout": {
+    "columns": 2,
+    "gap": 32,
+    "kind": "bento-grid"
+  },
+  "perspective": {
+    "preset": "none"
+  },
+  "schemaVersion": "1.0",
+  "shadow": {
+    "intensity": 1,
+    "preset": "studio"
+  },
+  "theme": "light"
+}
